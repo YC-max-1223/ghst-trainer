@@ -330,17 +330,17 @@ mod tests {
         assert!(
             choose_waypoint(&r(Some(empty), Some([1500.0, -900.0, 12.0]), Some(false)))
                 .unwrap_err()
-                .contains("none is active")
+                .contains("游戏显示无激活导航点")
         );
         assert!(
             choose_waypoint(&r(Some(empty), Some([0.0, 0.0, 0.0]), None))
                 .unwrap_err()
-                .contains("place one")
+                .contains("请先设置一个再试")
         );
         assert!(
             choose_waypoint(&r(None, None, Some(true)))
                 .unwrap_err()
-                .contains("did not read")
+                .contains("无法读取其位置")
         );
         assert!(choose_waypoint(&r(None, Some([f32::NAN, 1.0, 0.0]), None)).is_err());
         assert!(choose_waypoint(&r(None, Some([1.0e7, 1.0, 0.0]), None)).is_err());

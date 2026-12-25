@@ -199,7 +199,7 @@ mod tests {
         i.saw_modules(87);
         let why = i.reason(65_000).unwrap();
         assert!(
-            why.starts_with("尚未就绪（第 1 步，游戏镜像）：已加载的 87 个模块中没有 darner-image-*.dll、victory-image-*.dll 或 larp-image-*.dll（65 秒"),
+            why.starts_with("尚未就绪（第 1 步，游戏镜像）：已加载的 87 个模块中没有 darner-image-*.dll、victory-image-*.dll 或 larp-image-*.dll（GHST 已加载 65 秒"),
             "{why}"
         );
     }
@@ -214,7 +214,7 @@ mod tests {
         assert!(
             i.reason(0)
                 .unwrap()
-                .contains("(第 2 步，挂钩)：加载器映射的 1 个镜像")
+                .contains("（第 2 步，挂钩）：加载器映射的 1 个镜像")
         );
         assert_eq!(i.next(0), Next::LookForImage);
     }
@@ -227,7 +227,7 @@ mod tests {
         assert!(
             i.reason(0)
                 .unwrap()
-                .contains("(第 3 步，扫描)：正在查找游戏代码")
+                .contains("（第 3 步，扫描）：正在查找游戏代码")
         );
         assert_eq!(i.next(0), Next::Nothing, "the scan thread has it");
         assert!(i.scan_starts(10));

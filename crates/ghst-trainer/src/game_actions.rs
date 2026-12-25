@@ -2314,11 +2314,11 @@ mod tests {
         assert_eq!(joaat("SNOW"), 0xefb6eff6);
         // VIper's weather hashes are the joaat of the names, and all differ.
         assert_eq!(
-            WEATHERS.iter().find(|(n, _)| *n == "Rain").unwrap().1,
+            WEATHERS.iter().find(|(n, _)| *n == "下雨").unwrap().1,
             joaat("RAIN")
         );
         assert_eq!(
-            WEATHERS.iter().find(|(n, _)| *n == "Thunder").unwrap().1,
+            WEATHERS.iter().find(|(n, _)| *n == "打雷").unwrap().1,
             joaat("THUNDER")
         );
         let mut hashes: Vec<u32> = WEATHERS.iter().map(|(_, h)| *h).collect();
