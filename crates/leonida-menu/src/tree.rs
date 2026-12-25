@@ -1602,7 +1602,7 @@ mod tests {
             p[BOATS_PAGE]
                 .items
                 .iter()
-                .all(|i| i.help.contains("open water"))
+                .all(|i| i.help.contains("水面"))
         );
         assert!(
             p[AIRCRAFT_PAGE]
@@ -1874,7 +1874,7 @@ mod duplicate_tests {
     #[test]
     fn the_money_page_is_the_eight_presets_and_the_status() {
         let p = pages();
-        let money = p.iter().find(|p| p.title == "Money").unwrap();
+        let money = p.iter().find(|p| p.title == "金钱").unwrap();
         let labels: Vec<&str> = money.items.iter().map(|i| i.label).collect();
         assert_eq!(
             labels,
@@ -1887,8 +1887,8 @@ mod duplicate_tests {
                 "+$200,000",
                 "+$500,000",
                 "+$1,000,000",
-                "Wallet & bank status",
-                "BuckMe bank",
+                "钱包与银行状态",
+                "BuckMe 银行",
                 "+$10,000 to BuckMe",
                 "+$100,000 to BuckMe",
                 "+$1,000,000 to BuckMe",
@@ -1972,7 +1972,7 @@ mod duplicate_tests {
                 "{id} is enabled with an orange star"
             );
             assert!(
-                item.help.contains("may not work"),
+                item.help.contains("可能无效"),
                 "{id} says it may not work"
             );
         }
@@ -2004,14 +2004,15 @@ mod duplicate_tests {
         // Wanted level (set / read-out), Engine (on-off / part), Weather (page / choice), Allow mission script
         // patches (World and Settings: one switch), and the attribute names of Lucia and Jason (+ Health read-out).
         let known = [
-            "Wanted level",
-            "Engine",
-            "Weather",
-            "Allow mission script patches",
-            "Health",
-            "Stamina",
-            "Melee",
-            "Focus",
+            "通缉等级",
+            "引擎",
+            "天气",
+            "允许任务脚本补丁",
+            "生命",
+            "体力",
+            "近战",
+            "专注",
+            "氮气",
         ];
         let mut seen = std::collections::HashMap::<&str, usize>::new();
         for r in rows.iter().filter(|r| !r.header) {
@@ -2076,11 +2077,11 @@ mod duplicate_tests {
         assert_eq!(
             labels(WEAPONS_PAGE)[..5],
             [
-                "Explosive bullets",
-                "One-shot kills",
-                "Fully mod my gun",
-                "Give to",
-                "Give loadout"
+                "爆炸子弹",
+                "一击必杀",
+                "枪械全改装",
+                "交给",
+                "发放套装"
             ]
         );
         assert_eq!(ids(WEAPONS_PAGE)[..2], ["more.explosive", "more.one_shot"]);

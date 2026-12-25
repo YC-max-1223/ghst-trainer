@@ -877,7 +877,7 @@ impl Menu {
                     // Moved with Left and Right; Enter says how.
                     Kind::Number { .. } | Kind::Choice(_) => {
                         self.message = Some((
-                            "Use Left and Right to change it.".into(),
+                            "用左右方向键调整。".into(),
                             FooterKind::Help,
                             std::time::Instant::now(),
                         ));
@@ -1249,7 +1249,7 @@ mod tests {
         }
         fn available(&self, id: Id) -> Result<(), String> {
             if id.starts_with('x') {
-                Err("尚未就绪".into())
+                Err("无法使用".into())
             } else {
                 Ok(())
             }
@@ -1412,7 +1412,7 @@ mod tests {
         assert_eq!(b.value("n"), Value::Number(0.0));
         // Enter on a number only says how to change it.
         m.handle(Input::Select, &mut b);
-        assert!(m.view(&b).footer.contains("Left and Right"));
+        assert!(m.view(&b).footer.contains("左右方向键"));
     }
 
     #[test]
@@ -1450,7 +1450,7 @@ mod tests {
         assert!(v.rows[v.highlight].badge.has(Badge::TEST));
         assert_eq!(
             (v.footer.as_str(), v.footer_warns),
-            ("此处可能不可用：尚未就绪", true)
+            ("此处可能不可用：无法使用", true)
         );
         m.handle(Input::Select, &mut b);
         assert_eq!(b.done.len(), 1, "an unavailable item is not run");
