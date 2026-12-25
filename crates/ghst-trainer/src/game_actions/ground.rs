@@ -118,21 +118,21 @@ pub(super) fn waypoint_plan(seen: Option<VehicleSeen>) -> Result<Option<Ride>, S
     // own vehicle info already says you are in this one, so a place that does not read there must not refuse.
     if !s.via_pointer && s.distance.is_none_or(|d| d > VEHICLE_NEAR) {
         return Err(format!(
-            "the vehicle the game gave is not within {VEHICLE_NEAR:.0} m of you (or its place did not read: {:?})",
+            "游戏给出的载具距你不足 {VEHICLE_NEAR:.0} 米（或其位置无法读取：{:?}）",
             s.distance
         ));
     }
     // Refused only when the game names someone else as the driver; an unreadable driver is not a passenger.
     if s.driving == Some(false) {
         return Err(format!(
-            "you're not the driver (the driver is {:x?}, you are {:x?}); only the driver takes the vehicle along",
+            "你不是驾驶员（驾驶员为 {:x?}，你为 {:x?}）；只有驾驶员能带载具一起",
             s.driver, s.me
         ));
     }
     match s.ride {
-        None => Err("your vehicle's model did not read".into()),
-        Some(Ride::Train) => Err("you're in a train, and trains stay on their tracks".into()),
-        Some(Ride::Aircraft) => Err("aircraft aren't taken to the waypoint; land and get out first".into()),
+        None => Err("无法读取你载具的模型".into()),
+        Some(Ride::Train) => Err("你在火车上，火车只能沿轨道行驶".into()),
+        Some(Ride::Aircraft) => Err("飞机不能传送到导航点；请先着陆并离开".into()),
         Some(ride) => Ok(Some(ride)),
     }
 }
@@ -217,7 +217,7 @@ impl Game {
                     format!("x {}, y {}, ground z {}", p[0], p[1], p[2])
                 })
             } else {
-                "not read (not VIper's build)".to_owned()
+                "无法读取（非 VIper 版本）".to_owned()
             },
             active.map_or("not called (native not found)".to_owned(), |a| a
                 .to_string()),
@@ -317,12 +317,12 @@ impl Game {
     pub(super) unsafe fn set_position(&self, ent: usize, at: [f32; 3], warp: bool) -> Result<(), String> {
         let slot = mem::read_u64(ent)
             .and_then(|vt| mem::read_u64(vt as usize + eng::VT_SET_POSITION))
-            .ok_or("its position setter does not read")? as usize;
+            .ok_or("无法读取其位置设置器")? as usize;
         let known =
             [Engine::EntitySetPosition, Engine::VehicleSetPosition].map(|e| self.eng(e).ok());
         if !known.contains(&Some(slot)) {
             return Err(format!(
-                "its position setter (+{:#x}) is not one VIper knows",
+                "位置设置器（+{:#x}）不在 VIper 已知范围内",
                 slot.wrapping_sub(self.base)
             ));
         }
@@ -373,7 +373,7 @@ impl Game {
             Ok(ride) => ride,
             Err(why) => {
                 log(&format!("teleport: refused by a gate: {why}"));
-                return Err(format!("teleport: not done: {why}"));
+                return Err(format!("传送：未完成：{why}"));
             }
         };
         log(&format!(
@@ -384,33 +384,33 @@ impl Game {
             // SAFETY: forwarded; the water right at the waypoint (only_here).
             let Some([wx, wy, wz]) = unsafe { self.water_near([x, y, high], true) }? else {
                 return Err(format!(
-                    "teleport: not done: no open water at the waypoint ({x:.1}, {y:.1}); a boat is not put on land"
+                    "传送：未完成：导航点（{x:.1}, {y:.1}）附近没有开阔水面；船不会被放到陆地"
                 ));
             };
             let at = [wx, wy, wz + place::BOAT_ABOVE_WATER];
             // SAFETY: as above; the boat the player drives, live this update.
             unsafe { self.move_vehicle(pointer, handle, at, true) }
-                .map_err(|why| format!("teleport: your boat could not be moved: {why}"))?;
+                .map_err(|why| format!("传送：无法移动你的船只：{why}"))?;
             return Ok(format!(
-                "teleport: your boat onto the water at the waypoint ({wx:.1}, {wy:.1}, surface {wz:.1})"
+                "传送：船只已移到导航点水面（{wx:.1}, {wy:.1}, 水面 {wz:.1}）"
             ));
         }
         let (target, vehicle) = match (ride, pointer) {
             (Some(_), Some(v)) => (v, true),
-            _ => (self.ped().ok_or("there is no player")?, false),
+            _ => (self.ped().ok_or("没有玩家角色")?, false),
         };
         // The vehicle is always moved by its handle too (the native that works for every class).
         let carried = handle.filter(|_| ride.is_some());
         *landing_vehicle() = carried;
-        let what = if ride.is_some() { "your vehicle" } else { "you" };
+        let what = if ride.is_some() { "你的载具" } else { "你" };
         if ride.is_some() {
             // SAFETY: as above; the vehicle the player drives, live this update.
             unsafe { self.move_vehicle(pointer, carried, [x, y, high], true) }
-                .map_err(|why| format!("teleport: {what} could not be moved: {why}"))?;
+                .map_err(|why| format!("传送：{what} 无法移动：{why}"))?;
         } else {
             // SAFETY: as above; the player, live this update.
             unsafe { self.set_position(target, [x, y, high], true) }
-                .map_err(|why| format!("{what} could not be moved: {why}"))?;
+                .map_err(|why| format!("{what} 无法移动：{why}"))?;
         }
         *landing() = Some((
             Landing {
@@ -424,8 +424,8 @@ impl Game {
         ));
         refresh_busy();
         Ok(format!(
-            "teleport: {what} to the waypoint ({x:.1}, {y:.1}, from {from}); terrain height {}; waiting at height {high:.1} for the ground to load",
-            terrain.map_or("not loaded".to_owned(), |h| format!("{h:.1}"))
+            "传送：{what} 已到导航点（{x:.1}, {y:.1}, 来自 {from}）；地形高度 {}；在高度 {high:.1} 等待地面载入",
+            terrain.map_or("未载入".to_owned(), |h| format!("{h:.1}"))
         ))
     }
 
@@ -616,7 +616,7 @@ impl Game {
     pub(super) fn vehicles_of(&self, key: u64) -> Result<Vec<(usize, [f32; 3], bool)>, String> {
         let pool = mem::read_u64(self.eng(Engine::VehiclePool)?).unwrap_or(0) as usize;
         if !plausible(pool) {
-            return Err("the vehicle pool is not there".into());
+            return Err("载具池不存在".into());
         }
         let storage = mem::read_u64(pool + eng::pool::STORAGE).unwrap_or(0) as usize;
         let stride = read_u32(pool + eng::pool::STRIDE).unwrap_or(0) as usize;
@@ -624,9 +624,9 @@ impl Game {
         let flags = mem::read_u64(pool + eng::pool::FLAGS).unwrap_or(0) as usize;
         let mask = read_u32(pool + eng::pool::LIVE_MASK).unwrap_or(0);
         if !plausible(storage) || stride == 0 || !plausible(flags) {
-            return Err("the vehicle pool does not read".into());
+            return Err("无法读取载具池".into());
         }
-        let flags = mem::read_vec(flags, 4 * cap).ok_or("the vehicle pool's slots do not read")?;
+        let flags = mem::read_vec(flags, 4 * cap).ok_or("无法读取载具池槽位")?;
         Ok(flags
             .as_chunks::<4>()
             .0
@@ -723,7 +723,7 @@ impl Game {
                 first,
                 match set {
                     Ok(()) => format!("set on the water at ({x:.1}, {y:.1}, {:.1})", on[2]),
-                    Err(why) => format!("not moved to the water: {why}"),
+                    Err(why) => format!("未移到水面：{why}"),
                 }
             ));
             // SAFETY: forwarded; on the game's thread.
@@ -812,10 +812,10 @@ mod waypoint_tests {
         assert!(waypoint_plan(seen(Some(Ride::Land), Some(31.0), Some(true))).is_err());
         assert!(waypoint_plan(seen(Some(Ride::Land), None, Some(true))).is_err());
         // Another ped is the driver: refused, and the driver and you are in the message.
-        assert!(waypoint_plan(seen(Some(Ride::Land), Some(1.0), Some(false))).unwrap_err().contains("not the driver"));
+        assert!(waypoint_plan(seen(Some(Ride::Land), Some(1.0), Some(false))).unwrap_err().contains("不是驾驶员"));
         assert!(waypoint_plan(seen(Some(Ride::Aircraft), Some(1.0), Some(true))).is_err());
         assert!(waypoint_plan(seen(Some(Ride::Train), Some(1.0), Some(true))).is_err());
-        assert!(waypoint_plan(seen(None, Some(1.0), Some(true))).unwrap_err().contains("model"));
+        assert!(waypoint_plan(seen(None, Some(1.0), Some(true))).unwrap_err().contains("模型"));
     }
 
     #[test]

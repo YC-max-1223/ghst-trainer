@@ -87,10 +87,10 @@ pub fn needs_lift(balance: i64, asked: i64, cap: i64) -> bool {
 
 fn at_cap(balance: i64, cap: i64) -> String {
     if cap > CASH_CAP {
-        format!("the player already carries ${balance}, the raised wallet limit of ${cap}")
+        format!("玩家已持有 ${balance}，已达提升后钱包上限 ${cap}")
     } else {
         format!(
-            "the player already carries ${balance}, the game's ${cap} cash limit; spend some first"
+            "玩家已持有 ${balance}，达到游戏现金上限 ${cap}；请先花掉一些"
         )
     }
 }
@@ -300,7 +300,7 @@ pub fn gate(
             "the {name} function at +{rva:#x}: {}; {}",
             match &verdict {
                 Ok(how) => format!("a function's start ({how})"),
-                Err(why) => format!("REFUSED: {why}"),
+                Err(why) => format!("已拒绝：{why}"),
             },
             p.describe()
         ));
@@ -389,12 +389,12 @@ pub fn missing(game: &Game) -> Result<(), String> {
     }
     match GATE.get() {
         Some(Ok(())) => {}
-        Some(Err(why)) => return Err(format!("Not in this executable: {why}.")),
-        None => return Err("Not yet: the executable has not been checked.".into()),
+        Some(Err(why)) => return Err(format!("本程序中未找到：{why}.")),
+        None => return Err("尚未：本程序尚未检查。".into()),
     }
     if game.natives.find(N::GET_PLAYER_PED.hash).is_none() {
         return Err(
-            "Not in this executable: the game's native GET_PLAYER_PED was not found.".into(),
+            "本程序中未找到：未找到游戏 native GET_PLAYER_PED。".into(),
         );
     }
     Ok(())
@@ -405,7 +405,7 @@ pub fn missing(game: &Game) -> Result<(), String> {
 pub enum Ask {
     /// Add money: the game's reward, up to the cash limit.
     Grant(u32),
-    /// Wallet & bank status: the balances read.
+    /// 钱包与银行状态：the balances read.
     Status,
 }
 
@@ -413,7 +413,7 @@ pub enum Ask {
 pub fn apply(id: &str, _value: Value) -> Result<Option<Ask>, String> {
     if let Some(amount) = preset(id) {
         if BUSY.load(Ordering::Relaxed) {
-            return Err("Money is still being added; wait for it to finish.".into());
+            return Err("正在添加金钱，请等待完成。".into());
         }
         return Ok(Some(Ask::Grant(amount)));
     }
@@ -481,10 +481,10 @@ impl Game {
         // SAFETY: gta6master's call: the worker copies the request before it returns.
         unsafe { f(owner, &mut transaction, &request, 2) };
         let invalid = super::read_u32(self.rva(INVALID_TRANSACTION))
-            .ok_or("the invalid-transaction value does not read")?;
+            .ok_or("无法读取非法交易数值")?;
         if transaction == invalid {
             return Err(format!(
-                "the game refused the reward (transaction {transaction:#x})"
+                "游戏拒绝了奖励（交易 {transaction:#x}）"
             ));
         }
         Ok(transaction)
@@ -496,7 +496,7 @@ impl Game {
         // SAFETY: forwarded; GET_PLAYER_PED (player 0), as gta6master.
         let r = unsafe { self.call(N::GET_PLAYER_PED, &[0]) }?;
         if r[0] == 0 {
-            Err("there is no player".into())
+            Err("没有玩家角色".into())
         } else {
             Ok([r[0], r[1]])
         }
@@ -508,11 +508,11 @@ impl Game {
     /// As [`Game::balance`].
     unsafe fn submit(&self, cash: &mut Cash, frame: u64) -> Result<(), String> {
         // SAFETY: forwarded.
-        let before = unsafe { self.balance(cash.owner) }.ok_or("the balance does not read")?;
+        let before = unsafe { self.balance(cash.owner) }.ok_or("无法读取余额")?;
         let amount = cash.remaining.min(BATCH);
         let expected = before
             .checked_add(amount)
-            .ok_or("the balance would overflow")?
+            .ok_or("余额将溢出")?
             .min(cap_now().max(before));
         let transaction = unsafe { self.grant(cash.owner, amount) }?;
         cash.remaining -= amount;
@@ -532,7 +532,7 @@ impl Game {
     pub(super) unsafe fn start_money(&self, amount: u32, frame: u64) -> Result<String, String> {
         missing(self)?;
         if BUSY.swap(true, Ordering::Relaxed) {
-            return Err("money is already being added".into());
+            return Err("正在添加金钱中".into());
         }
         // SAFETY: forwarded; the gate passed.
         let started = unsafe {
@@ -540,9 +540,9 @@ impl Game {
                 let ped = self.player_ped()?;
                 let owner = self.inventory();
                 if owner < 0x10000 {
-                    return Err("the player's inventory was not given".to_owned());
+                    return Err("未取得玩家背包".to_owned());
                 }
-                let balance = self.balance(owner).ok_or("the balance does not read")?;
+                let balance = self.balance(owner).ok_or("无法读取余额")?;
                 log(&format!(
                     "money: +${amount} asked for; wallet (cash) before ${balance}"
                 ));
@@ -553,14 +553,14 @@ impl Game {
                         Ok(line) => log(&format!("money: wallet limit lifted first: {line}")),
                         Err(why) => {
                             log(&format!("money: wallet limit not lifted: {why}"));
-                            return Err(format!("the wallet limit could not be lifted ({why})"));
+                            return Err(format!("无法提升钱包上限（{why}）"));
                         }
                     }
                 }
                 let cap = cap_now();
                 let total = top_up(balance, i64::from(amount), cap).map_err(|b| at_cap(b, cap))?;
                 if total == 0 {
-                    return Err("no amount was asked for".to_owned());
+                    return Err("未填写金额".to_owned());
                 }
                 let mut cash = Cash {
                     ped,
@@ -587,7 +587,7 @@ impl Game {
             Ok(total) => Ok(format!("money: adding ${total}")),
             Err(why) => {
                 BUSY.store(false, Ordering::Relaxed);
-                Err(format!("Money not added: {why}."))
+                Err(format!("金钱未添加：{why}。"))
             }
         }
     }
@@ -659,7 +659,7 @@ impl Game {
         } else if cash.at.elapsed() > WAIT {
             end(
                 format!(
-                    "not confirmed: the balance is ${balance}, ${} was expected; stopped",
+                    "未确认：余额为 ${balance}，预期 ${}；已停止",
                     cash.expected
                 ),
                 true,

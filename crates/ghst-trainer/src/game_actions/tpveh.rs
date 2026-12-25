@@ -96,7 +96,7 @@ impl Game {
                 vref[0], vref[1]
             ));
             if let Some(why) = refusal(class, train, driving) {
-                return Err(format!("tpveh: not teleported: {why}."));
+                return Err(format!("载具传送：未传送：{why}。"));
             }
             let ([x, y], from) = self
                 .waypoint()

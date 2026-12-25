@@ -164,21 +164,21 @@ impl Group {
     /// The header the group's rows are listed under.
     pub fn label(self) -> &'static str {
         match self {
-            Group::Regular => "Regular (compacts, sedans, coupes)",
-            Group::SuvsAndPickups => "SUVs & pickups",
-            Group::Muscle => "Muscle",
-            Group::Sports => "Sports",
-            Group::Exotic => "Exotic (super)",
-            Group::Classics => "Classics",
-            Group::OffRoad => "Off-road",
-            Group::VansAndUtility => "Vans, buses & utility",
-            Group::TrucksAndIndustrial => "Trucks & industrial",
-            Group::Emergency => "Emergency",
-            Group::Military => "Military",
-            Group::Trailers => "Trailers",
-            Group::Trains => "Trains",
-            Group::Motorcycles => "Motorcycles",
-            Group::Bicycles => "Bicycles",
+            Group::Regular => "普通（紧凑/轿车/轿跑）",
+            Group::SuvsAndPickups => "SUV 与皮卡",
+            Group::Muscle => "肌肉车",
+            Group::Sports => "跑车",
+            Group::Exotic => "超跑",
+            Group::Classics => "经典车",
+            Group::OffRoad => "越野车",
+            Group::VansAndUtility => "厢型/巴士/多功能",
+            Group::TrucksAndIndustrial => "卡车与工业车",
+            Group::Emergency => "应急车辆",
+            Group::Military => "军用车",
+            Group::Trailers => "拖车",
+            Group::Trains => "火车",
+            Group::Motorcycles => "摩托车",
+            Group::Bicycles => "自行车",
         }
     }
 

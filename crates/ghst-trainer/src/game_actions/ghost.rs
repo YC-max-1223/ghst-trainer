@@ -265,7 +265,7 @@ impl Game {
         ped: usize,
         me: [f32; 3],
     ) -> Result<([f32; 3], f32), String> {
-        let h = self.heading_of(ped).ok_or("your heading did not read")?;
+        let h = self.heading_of(ped).ok_or("无法读取你的朝向")?;
         let d = ghost::distance(class_of_key(key));
         let (x, y) = (me[0] - h.sin() * d, me[1] + h.cos() * d);
         // SAFETY: forwarded.
@@ -285,13 +285,13 @@ impl Game {
         me: Option<[f32; 3]>,
         blocks: &mut Vec<(Box<Params>, Instant)>,
     ) -> Result<Shown, String> {
-        let me = me.ok_or("your position did not read")?;
+        let me = me.ok_or("无法读取你的位置")?;
         let (id, kind) = self.lookup_model(key)?;
         if kind != archetype::TYPE_VEHICLE {
-            return Err("that model is not a vehicle".into());
+            return Err("该模型不是载具".into());
         }
         if !self.model_id_loaded(id)? {
-            return Err("the model is not in memory".into());
+            return Err("模型尚未载入内存".into());
         }
         // SAFETY: forwarded.
         let (at, heading) = unsafe { self.ghost_place(key, ped, me) }?;
@@ -464,10 +464,10 @@ impl Game {
                 }
             }
             let n = read_u32(counter)
-                .ok_or("the vehicle counter does not read")?
+                .ok_or("无法读取载具计数")?
                 .wrapping_add(1);
             if !mem::write(counter, &n.to_le_bytes()) {
-                return Err("the vehicle counter could not be written".into());
+                return Err("无法写入载具计数".into());
             }
             put(p + vp::COUNTER, &n.to_le_bytes());
             put(p + vp::HAS_VARIATION, &[0]);

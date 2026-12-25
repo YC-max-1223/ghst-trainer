@@ -144,7 +144,7 @@ pub fn cars_of(items: &[ItemRef], record: impl Fn(usize) -> Option<u32>) -> (Vec
 fn engine_gate(game: &Game, sites: &[Engine]) -> Result<(), String> {
     game.engine.first_missing(sites).map_or(Ok(()), |site| {
         Err(format!(
-            "Not in this executable: VIper's engine site {site} was not found."
+            "本程序中未找到：未找到 VIper 引擎站点 {site}。"
         ))
     })
 }
@@ -225,7 +225,7 @@ impl Game {
             mem::read_vec(at, 16).and_then(|b| b.try_into().ok())
         });
         if items.is_empty() {
-            return Err("your inventory's items did not read".into());
+            return Err("无法读取背包物品".into());
         }
         Ok(cars_of(&items, |at| read_u32(at + 0x68)))
     }
@@ -255,10 +255,10 @@ impl Game {
             ));
         }
         let line = format!(
-            "My cars: {} found{}; listed in ghst-trainer.log (garage: lines).",
+            "我的车辆：找到 {} 辆{}；已列入 ghst-trainer.log（车库：各行）。",
             cars.len(),
             if unknown > 0 {
-                format!(", {unknown} of a model GHST's list lacks")
+                format!("，其中 {unknown} 辆的型号不在 GHST 列表中")
             } else {
                 String::new()
             }
@@ -277,11 +277,11 @@ impl Game {
         unsafe { self.ghost_stop("you are bringing your cars") };
         let (mut cars, _) = unsafe { self.my_cars() }?;
         if cars.is_empty() {
-            return Err("no car of yours was found in your garage".into());
+            return Err("车库中未找到你的车辆".into());
         }
         cars.truncate(RING_CAP);
-        let ped = self.ped().ok_or("there is no player")?;
-        let me = self.position_of(ped).ok_or("your position did not read")?;
+        let ped = self.ped().ok_or("没有玩家角色")?;
+        let me = self.position_of(ped).ok_or("无法读取你的位置")?;
         let facing = self.heading_of(ped).unwrap_or(0.0).to_degrees();
         let places = ring_places([me[0], me[1]], facing, cars.len())
             .into_iter()
@@ -482,7 +482,7 @@ impl Game {
     pub(super) unsafe fn garage_clear(&self) -> Result<String, String> {
         clear_gate(self)?;
         if busy() {
-            return Err("your cars are still being brought".into());
+            return Err("你的车辆仍在召唤中".into());
         }
         // SAFETY: forwarded.
         let mine = unsafe { self.my_vehicle_ptr() }.ok();
@@ -519,16 +519,16 @@ impl Game {
 
 /// What the footer says when the ring is done.
 pub fn ring_summary(asked: usize, put: usize, linked: usize, missed: &[&str]) -> String {
-    let mut line = format!("My cars: {put} of {asked} brought around you");
+    let mut line = format!("我的车辆：{put}/{asked} 辆已带到身边");
     if put > 0 {
         line += &if linked == put {
-            ", each linked to its garage record".to_owned()
+            "，每辆都已关联车库记录".to_owned()
         } else {
-            format!("; {linked} linked to their garage record, the rest are the same models")
+            format!("；{linked} 辆已关联车库记录，其余为同型号")
         };
     }
     if !missed.is_empty() {
-        line += &format!("; not made: {}", missed.join(", "));
+        line += &format!("；未生成：{}", missed.join(", "));
     }
     line + "."
 }
@@ -614,11 +614,11 @@ mod tests {
     fn the_summary_says_how_many_came_and_how_many_are_yours() {
         assert_eq!(
             ring_summary(3, 3, 3, &[]),
-            "My cars: 3 of 3 brought around you, each linked to its garage record."
+            "我的车辆：3/3 辆已带到身边，每辆都已关联车库记录。"
         );
         assert_eq!(
             ring_summary(3, 2, 0, &["Banshee"]),
-            "My cars: 2 of 3 brought around you; 0 linked to their garage record, the rest are the same models; not made: Banshee."
+            "我的车辆：2/3 辆已带到身边；0 辆已关联车库记录，其余为同型号；未生成：Banshee。"
         );
     }
     #[test]

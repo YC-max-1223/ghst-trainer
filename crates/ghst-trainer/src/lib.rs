@@ -64,7 +64,7 @@ mod dll {
     fn player_position() -> Result<[f32; 3], String> {
         game_actions::teleports_ready()?;
         game_actions::position()
-            .ok_or_else(|| "Not yet: the player's place has not been read yet.".into())
+            .ok_or_else(|| "尚未就绪：玩家位置尚未读取。".into())
     }
 
     /// The title's own teleport places the player once; nothing has to hold it there.
@@ -121,7 +121,7 @@ mod dll {
         let host = std::env::current_exe()
             .ok()
             .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
-            .unwrap_or_else(|| "an unknown program".into());
+            .unwrap_or_else(|| "未知程序".into());
         log(&format!(
             "ghst-trainer {} loaded from {} into {host} ({})",
             env!("CARGO_PKG_VERSION"),

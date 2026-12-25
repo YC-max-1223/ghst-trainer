@@ -103,11 +103,11 @@ pub fn busy(keep: bool) -> bool {
 /// Whether the routine is Octane's, byte for byte, on 1.0.2.1.
 fn routine_gate(game: &Game) -> Result<(), String> {
     if !game.vipers_build {
-        return Err("Not in this executable: the unlocks need game build 1.0.2.1 (stamp 0x6AF783D4).".into());
+        return Err("本程序中未找到：解锁功能需要游戏版本 1.0.2.1（校验值 0x6AF783D4）.".into());
     }
     match mem::read_vec(game.base + ROUTINE as usize, ROUTINE_STARTS.len()) {
         Some(have) if have == ROUTINE_STARTS => Ok(()),
-        _ => Err("Not in this executable: the game's reward routine is not where Octane found it.".into()),
+        _ => Err("本程序中未找到：游戏奖励函数位置与 Octane 定位不符.".into()),
     }
 }
 
@@ -116,7 +116,7 @@ pub fn gate(game: &Game) -> Result<(), String> {
     routine_gate(game)?;
     let st = STATE.lock().unwrap_or_else(|e| e.into_inner());
     match st.as_ref().and_then(|s| s.off.clone()) {
-        Some(why) => Err(format!("Unlocks don't work here: {why}.")),
+        Some(why) => Err(format!("解锁在此不可用：{why}。")),
         None => Ok(()),
     }
 }
@@ -166,8 +166,8 @@ impl Game {
     /// The items that may be opened: the catalog read, the paid editions' awards read.
     fn read_items(&self) -> Result<HashSet<u32>, String> {
         let (catalog, awards) = (self.held(CATALOG), self.held(AWARDS));
-        let rows = list(catalog, 0x58, 0x60, 0x68).ok_or("the catalog does not read")?;
-        let award_rows = list(awards, 0x18, 0x20, 0x70).ok_or("the awards do not read")?;
+        let rows = list(catalog, 0x58, 0x60, 0x68).ok_or("无法读取目录表")?;
+        let award_rows = list(awards, 0x18, 0x20, 0x70).ok_or("无法读取奖励表")?;
         let items: Vec<(u32, u32)> = rows.as_chunks::<0x68>().0.iter().map(|r| (u32_at(r, 0x10), u32_at(r, 0x18))).collect();
         let mut paid = HashSet::new();
         let mut seen = 0;
@@ -180,11 +180,11 @@ impl Game {
             if n == 0 {
                 continue;
             }
-            let held = mem::read_vec(u64_at(a, 0x30) as usize, n * 0x18).ok_or("an award's items do not read")?;
+            let held = mem::read_vec(u64_at(a, 0x30) as usize, n * 0x18).ok_or("无法读取奖励项")?;
             paid.extend(held.as_chunks::<0x18>().0.iter().map(|e| u32_at(e, 0)));
         }
         if seen != PAID.len() || paid.is_empty() {
-            return Err("the game's list of awards is another one".into());
+            return Err("游戏奖励列表不匹配".into());
         }
         let open = openable(&items, &paid);
         log(&format!(
@@ -193,7 +193,7 @@ impl Game {
             paid.len()
         ));
         if open.is_empty() {
-            return Err("no vehicle part or weapon was found in the catalog".into());
+            return Err("目录中未找到任何载具部件或武器".into());
         }
         Ok(open)
     }

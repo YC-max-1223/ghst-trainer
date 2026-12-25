@@ -28,8 +28,17 @@ impl FontSource for Gdi {
     fn atlas(&self, face: Face, px: u32) -> Atlas {
         let tries = match face {
             Face::Display => &[("Segoe UI Black", FW_BLACK), ("Segoe UI", FW_BOLD)][..],
-            Face::Body => &[("Segoe UI", FW_NORMAL)][..],
-            Face::Bold => &[("Segoe UI Semibold", FW_SEMIBOLD), ("Segoe UI", FW_BOLD)][..],
+            Face::Body => &[
+                ("Microsoft YaHei UI", FW_NORMAL),
+                ("Microsoft JhengHei UI", FW_NORMAL),
+                ("Segoe UI", FW_NORMAL),
+            ][..],
+            Face::Bold => &[
+                ("Microsoft YaHei UI", FW_BOLD),
+                ("Microsoft JhengHei UI", FW_BOLD),
+                ("Segoe UI Semibold", FW_SEMIBOLD),
+                ("Segoe UI", FW_BOLD),
+            ][..],
         };
         tries
             .iter()
@@ -79,7 +88,9 @@ fn made(name: &str, weight: i32, px: u32) -> Option<Atlas> {
         let mut metrics: TEXTMETRICW = std::mem::zeroed();
         GetTextMetricsW(dc, &mut metrics);
         let mut glyphs = Vec::with_capacity(95);
-        for c in 32u32..=126 {
+        // The build collects all menu labels and trainer notices, including late additions.
+        const LETTERS: &str = include_str!(concat!(env!("OUT_DIR"), "/ui-letters.txt"));
+        for c in (32u32..=126).chain(LETTERS.chars().map(u32::from)) {
             let mut gm: GLYPHMETRICS = std::mem::zeroed();
             let size = GetGlyphOutlineW(
                 dc,
@@ -133,8 +144,10 @@ fn made(name: &str, weight: i32, px: u32) -> Option<Atlas> {
         if glyphs.iter().all(|g| g.alpha.is_empty()) {
             return None;
         }
+        let extra = LETTERS.chars().zip(glyphs.split_off(95)).collect();
         Some(Atlas {
             glyphs,
+            extra,
             ascent: metrics.tmAscent,
             descent: metrics.tmDescent,
         })

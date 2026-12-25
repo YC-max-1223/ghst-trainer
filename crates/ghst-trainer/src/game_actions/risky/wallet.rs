@@ -186,8 +186,8 @@ pub fn missing_here(game: &Game) -> Result<(), String> {
     missing(game)?;
     match GATE.get() {
         Some(Ok(())) => Ok(()),
-        Some(Err(why)) => Err(format!("Not in this executable: {why}.")),
-        None => Err("Not yet: the executable has not been checked.".into()),
+        Some(Err(why)) => Err(format!("本程序中未找到：{why}.")),
+        None => Err("尚未：本程序尚未检查。".into()),
     }
 }
 
@@ -227,7 +227,7 @@ pub fn limit_change(current: i64, on: bool) -> Result<Option<i64>, String> {
         (RAISED_LIMIT, false) => Ok(Some(STOCK_LIMIT)),
         (RAISED_LIMIT, true) | (STOCK_LIMIT, false) => Ok(None),
         (other, _) => Err(format!(
-            "the wallet limit entry holds {other}, neither ${STOCK_LIMIT} nor the raised value; left alone"
+            "钱包上限条目值为 {other}，既不是 ${STOCK_LIMIT} 也不是提升后的值；保持不动"
         )),
     }
 }
@@ -281,14 +281,14 @@ impl Game {
     /// # Safety
     /// On the title's thread; the gates passed; `owner` is what [`Game::inventory`] gave.
     unsafe fn cash_items(&self, owner: usize) -> Result<Vec<usize>, String> {
-        let id = super::super::read_u32(owner + 0x0C).ok_or("the inventory's id does not read")?;
-        let storage = mem::read_u64(owner + 0x10).ok_or("the inventory's storage does not read")?;
+        let id = super::super::read_u32(owner + 0x0C).ok_or("无法读取背包 ID")?;
+        let storage = mem::read_u64(owner + 0x10).ok_or("无法读取背包存储")?;
         let ready: unsafe extern "win64" fn(u32, u64) -> u32 =
             // SAFETY: signature checked.
             unsafe { std::mem::transmute(self.rva(INVENTORY_READY)) };
         // SAFETY: as the game's balance getter calls it, with the owner's id and storage.
         if unsafe { ready(id, storage) } == 0 {
-            return Err("the inventory is not ready".into());
+            return Err("背包尚未就绪".into());
         }
         let definition: unsafe extern "win64" fn(u32) -> usize =
             // SAFETY: signature checked.
@@ -296,7 +296,7 @@ impl Game {
         // SAFETY: takes a currency hash.
         let currency = unsafe { definition(CASH_CURRENCY) };
         if currency == 0 {
-            return Err("the cash currency is not known yet".into());
+            return Err("现金货币类型尚未识别".into());
         }
         let mut scan = Scan {
             lookup: self.rva(ITEM_LOOKUP),
@@ -326,12 +326,12 @@ impl Game {
         if definition == 0
             || super::super::read_u32(definition + DEFINITION_HASH) != Some(CASH_ITEM)
         {
-            return Err("the cash item's definition does not read".into());
+            return Err("无法读取现金物品定义".into());
         }
         let table = mem::read_u64(definition + DEF_TABLE).unwrap_or(0) as usize;
         let mut count = [0u8; 2];
         if table < 0x10000 || !mem::read(definition + DEF_COUNT, &mut count) {
-            return Err("the cash definition's limit table does not read".into());
+            return Err("无法读取现金限额表".into());
         }
         let count = usize::from(u16::from_le_bytes(count));
         if count == 0 || count > MAX_ENTRIES {
@@ -340,9 +340,9 @@ impl Game {
             ));
         }
         let bytes = mem::read_vec(table, count * ENTRY)
-            .ok_or("the cash definition's limit table is not readable")?;
+            .ok_or("现金限额表不可读")?;
         let at = find_entry(&bytes, WALLET_SLOT)
-            .ok_or("the cash definition has no wallet limit entry (slot 0xf8248dc6)")?;
+            .ok_or("现金定义中没有钱包上限条目（槽位 0xf8248dc6）")?;
         let current = i64::from_le_bytes(bytes[at..at + 8].try_into().unwrap());
         Ok((table + at, current))
     }
@@ -361,16 +361,16 @@ impl Game {
         // SAFETY: forwarded; the gates passed.
         let owner = unsafe { self.inventory() };
         if owner < 0x10000 {
-            return Err("No wallet limit: the player's inventory was not given.".into());
+            return Err("钱包上限：未获取到玩家背包。".into());
         }
         // SAFETY: as above.
         let items =
-            unsafe { self.cash_items(owner) }.map_err(|w| format!("No wallet limit: {w}."))?;
+            unsafe { self.cash_items(owner) }.map_err(|w| format!("钱包上限：{w}。"))?;
         let mut seen = Vec::new();
         for item in items {
             let (at, current) = self
                 .wallet_limit_entry(item)
-                .map_err(|w| format!("No wallet limit: {w}."))?;
+                .map_err(|w| format!("钱包上限：{w}。"))?;
             if seen.iter().any(|&(a, _)| a == at) {
                 continue;
             }
@@ -378,36 +378,36 @@ impl Game {
         }
         let [(at, current)] = seen[..] else {
             return Err(format!(
-                "No wallet limit: {} different wallet limit entries were found, not one; nothing written.",
+                "钱包上限：找到 {} 个钱包上限条目（应为 1 个），未写入。",
                 seen.len()
             ));
         };
-        let change = limit_change(current, on).map_err(|w| format!("No wallet limit: {w}."))?;
+        let change = limit_change(current, on).map_err(|w| format!("钱包上限：{w}。"))?;
         let Some(to) = change else {
             NO_LIMIT.store(on, Ordering::Relaxed);
             return Ok(format!(
-                "No wallet limit is already {}: the wallet limit entry holds {current}.",
-                if on { "on" } else { "off" }
+                "钱包上限已是 {}：当前条目值为 {current}。",
+                if on { "开启" } else { "关闭" }
             ));
         };
         if !mem::write(at, &to.to_le_bytes()) {
-            return Err("No wallet limit: the wallet limit entry could not be written.".into());
+            return Err("钱包上限：无法写入钱包上限条目。".into());
         }
         let back = mem::read_u64(at).map(|v| v as i64);
         log(&format!(
             "update {frame}: no wallet limit {}: entry at {at:#x} was {current}, written {to}, reads {back:?}",
-            if on { "on" } else { "off" }
+            if on { "开启" } else { "关闭" }
         ));
         if back != Some(to) {
             return Err(
-                "No wallet limit: the wallet limit entry did not keep the new value.".into(),
+                "钱包上限：条目未保留新值。".into(),
             );
         }
         NO_LIMIT.store(on, Ordering::Relaxed);
         Ok(if on {
-            "No wallet limit on: the wallet limit went from $20,000 to $2,147,483,647. Add money now goes past $20,000. Turn it off to put $20,000 back.".to_owned()
+            "钱包上限已开启：上限从 $20,000 提升至 $2,147,483,647，加钱可超过 $20,000。关闭即可恢复 $20,000。".to_owned()
         } else {
-            "No wallet limit off: the wallet limit is $20,000 again.".to_owned()
+            "钱包上限已关闭：上限恢复为 $20,000。".to_owned()
         })
     }
 }
@@ -501,7 +501,7 @@ pub fn status_line(cash: i64, stash: i64, bank: i64, total: i64) -> String {
 }
 
 impl Game {
-    /// Player > Money > Wallet & bank status: reads the game's four balance getters (KillianG `wallet.cpp:18-31`,
+    /// Player > Money > 钱包与银行状态：reads the game's four balance getters (KillianG `wallet.cpp:18-31`,
     /// the same ones the HUD update uses). Read-only, so it does not need `money = yes`; the getters must start
     /// with KillianG's bytes (the set cash gate).
     ///
@@ -510,8 +510,8 @@ impl Game {
     pub(in super::super) unsafe fn money_status(&self) -> Result<String, String> {
         match GATE.get() {
             Some(Ok(())) => {}
-            Some(Err(why)) => return Err(format!("Wallet & bank status: not in this executable: {why}.")),
-            None => return Err("Wallet & bank status: not yet, the executable has not been checked.".into()),
+            Some(Err(why)) => return Err(format!("钱包与银行状态：本程序中未找到：{why}.")),
+            None => return Err("钱包与银行状态：尚未，本程序尚未检查。".into()),
         }
         let (cash, stash, bank, total) = (
             self.getter(LOCAL_CASH),

@@ -174,11 +174,11 @@ pub trait Backend {
 }
 
 /// The start of the note on a row that may not work in this run.
-pub const MAY_NOT_WORK: &str = "May not work here: ";
+pub const MAY_NOT_WORK: &str = "此处可能不可用： ";
 
 /// Whether a reason is the game still loading (the menu opened before the game's code was set up): no star then.
 fn still_loading(why: &str) -> bool {
-    why.starts_with("Not yet") || why.starts_with("Not available")
+    why.starts_with("尚未就绪") || why.starts_with("不可用")
 }
 
 /// v0.5.8, the owner's rule: no row is greyed out. A row that cannot work in this run (why is Some) gets an orange
@@ -1249,7 +1249,7 @@ mod tests {
         }
         fn available(&self, id: Id) -> Result<(), String> {
             if id.starts_with('x') {
-                Err("not yet".into())
+                Err("尚未就绪".into())
             } else {
                 Ok(())
             }
@@ -1450,7 +1450,7 @@ mod tests {
         assert!(v.rows[v.highlight].badge.has(Badge::TEST));
         assert_eq!(
             (v.footer.as_str(), v.footer_warns),
-            ("May not work here: not yet", true)
+            ("此处可能不可用：尚未就绪", true)
         );
         m.handle(Input::Select, &mut b);
         assert_eq!(b.done.len(), 1, "an unavailable item is not run");

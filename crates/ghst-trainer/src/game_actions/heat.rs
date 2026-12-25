@@ -65,10 +65,10 @@ impl Game {
         unsafe {
             let r = self
                 .heat_call(super::PLAYER_PED_ID, &[])
-                .ok_or("super::PLAYER_PED_ID was not found")?;
+                .ok_or("未找到玩家角色 ID")?;
             let p = [r[0], r[1]];
             if p == [0, 0] {
-                return Err("there is no player".into());
+                return Err("没有玩家角色".into());
             }
             let before = self.heat_records(p);
             if let Some(id) = self
@@ -115,7 +115,7 @@ impl Game {
             let after = self.heat_records(p);
             let stars = self.wanted_now();
             Ok(format!(
-                "wanted and heat cleared (records {:#x} -> {:#x}, law standing {:#x} -> {:#x}, wanted level {stars:?})",
+                "通缉与热度已清除（记录 {:#x} -> {:#x}，执法状态 {:#x} -> {:#x}，通缉等级 {stars:?}）",
                 before.0, after.0, before.1, after.1
             ))
         }

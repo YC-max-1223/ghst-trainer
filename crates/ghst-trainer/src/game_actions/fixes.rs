@@ -95,7 +95,7 @@ impl Game {
                 let r = self.call(N::PLAYER_PED_ID, &[])?;
                 let me = [r[0], r[1]];
                 if me == [0, 0] {
-                    return Err("there is no player".into());
+                    return Err("没有玩家角色".into());
                 }
                 let before = self.health(me);
                 if let Some((_, max)) = before
@@ -125,7 +125,7 @@ impl Game {
             said.push("heal: the natives were not found".into());
         }
         if short && !self.sites.has(CHEAT_SITES) && !by_natives {
-            return Err("neither the heal natives nor the game's cheat were found".into());
+            return Err("回血 native 与游戏作弊均未找到".into());
         }
         if short && self.sites.has(CHEAT_SITES) {
             let table = self
@@ -183,14 +183,14 @@ impl Game {
     /// On the title's thread, from the deferred call.
     unsafe fn wanted_by_natives(&self, level: i32) -> Result<(), String> {
         if !self.has_natives(&WANTED_NATIVES) {
-            return Err("the wanted natives were not found".into());
+            return Err("未找到通缉相关 native".into());
         }
         // SAFETY: natives found by hash, each with its NativeDB slots.
         unsafe {
             let r = self.call(N::PLAYER_PED_ID, &[])?;
             let me = [r[0], r[1]];
             if me == [0, 0] {
-                return Err("there is no player".into());
+                return Err("没有玩家角色".into());
             }
             self.call(N::CLEAR_PLAYER_WANTED_LEVEL, &[me[0], me[1]])?;
             if level > 0 {
@@ -237,7 +237,7 @@ impl Game {
                 super::WANTED.store(now, Ordering::Relaxed);
             }
             let line = format!(
-                "wanted level {before:?} -> {level} asked, now {after:?}; path {}",
+                "通缉等级 {before:?} -> 请求 {level}，当前 {after:?}；路径 {}",
                 said.join(", then ")
             );
             if !ran_any {

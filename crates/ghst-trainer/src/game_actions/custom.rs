@@ -41,7 +41,7 @@ pub const CATS: [(Cat, &str, &str, &[Slot]); 17] = [
     (
         Cat::Livery,
         "custom.livery",
-        "Livery",
+        "涂装",
         &[
             (0x805D_8F10, "Livery / Wrap"),
             (0x4626_8FEE, "Livery Layer 2"),
@@ -50,7 +50,7 @@ pub const CATS: [(Cat, &str, &str, &[Slot]); 17] = [
     (
         Cat::Body,
         "custom.body",
-        "Body parts",
+        "车身部件",
         &[
             (0x63E5_6DDF, "Bodywork"),
             (0x11AF_89BA, "Styling"),
@@ -62,14 +62,14 @@ pub const CATS: [(Cat, &str, &str, &[Slot]); 17] = [
     (
         Cat::Plates,
         "custom.plates",
-        "Plates",
+        "车牌",
         &[(0x5F2A_C772, "Plate Style")],
     ),
-    (Cat::Horn, "custom.horn", "Horn", &[]),
+    (Cat::Horn, "custom.horn", "喇叭", &[]),
     (
         Cat::Siren,
         "custom.siren",
-        "Siren",
+        "警笛",
         &[
             (0x290F_4879, "Sirens"),
             (0x3DF4_5510, "Light Bar"),
@@ -79,63 +79,63 @@ pub const CATS: [(Cat, &str, &str, &[Slot]); 17] = [
     (
         Cat::Lights,
         "custom.light_colour",
-        "Light colour",
+        "灯光颜色",
         &[(0x1EAD_7C99, "Headlight Tint")],
     ),
     (
         Cat::Tires,
         "custom.tires",
-        "Tires",
+        "轮胎",
         &[(0x90C4_FF07, "Tires")],
     ),
     (
         Cat::Spoiler,
         "custom.spoiler",
-        "Spoiler",
+        "尾翼",
         &[(0x8CB8_1681, "Spoiler")],
     ),
     (
         Cat::Bumpers,
         "custom.bumpers",
-        "Bumpers",
+        "保险杠",
         &[(0xE7A4_B1F5, "Front Bumper"), (0x8D48_FD33, "Rear Bumper")],
     ),
-    (Cat::Hood, "custom.hood", "Hood", &[(0x659D_A09B, "Hood")]),
+    (Cat::Hood, "custom.hood", "引擎盖", &[(0x659D_A09B, "Hood")]),
     (
         Cat::Skirts,
         "custom.skirts",
-        "Side skirts",
+        "侧裙",
         &[(0xA0E3_AB7F, "Side Skirts")],
     ),
     (
         Cat::Exhaust,
         "custom.exhaust",
-        "Exhaust",
+        "排气",
         &[(0x8011_6E55, "Exhaust")],
     ),
-    (Cat::Roof, "custom.roof", "Roof", &[(0xBC96_A7E5, "Roof")]),
+    (Cat::Roof, "custom.roof", "车顶", &[(0xBC96_A7E5, "Roof")]),
     (
         Cat::Interior,
         "custom.interior",
-        "Interior",
+        "内饰",
         &[(0x2169_93EA, "Interior")],
     ),
     (
         Cat::Seats,
         "custom.seats",
-        "Seats",
+        "座椅",
         &[(0xF977_AF0D, "Seats")],
     ),
     (
         Cat::TailTint,
         "custom.tail_tint",
-        "Tail light tint",
+        "尾灯贴膜",
         &[(0x9578_6AEB, "Tail Light Tint")],
     ),
     (
         Cat::Pearlescent,
         "custom.pearlescent",
-        "Pearlescent",
+        "珠光/第三车漆",
         &[(0x5A3D_8325, "Pearlescent / Third Paint")],
     ),
 ];

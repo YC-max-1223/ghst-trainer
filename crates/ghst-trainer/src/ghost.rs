@@ -120,17 +120,17 @@ impl Machine {
     /// Why the ghost may not be there now, if so; `None` when `world` wants the ghost of `world.row`.
     fn unwanted(world: &World) -> Option<&'static str> {
         if !world.enabled {
-            Some("Ghost preview is off")
+            Some("幽灵预览已关闭")
         } else if world.row.is_none() {
-            Some("you left the list or closed the menu")
+            Some("你已离开列表或关闭菜单")
         } else if world.in_vehicle {
-            Some("you are in a vehicle")
+            Some("你在载具内")
         } else if world.dead {
-            Some("you died")
+            Some("你已死亡")
         } else if world.loading {
-            Some("a load, fade, cutscene or character switch")
+            Some("正在读档、淡入淡出、过场或切换角色")
         } else if world.spawning {
-            Some("you are spawning a vehicle")
+            Some("正在生成载具")
         } else {
             None
         }
@@ -166,7 +166,7 @@ impl Machine {
                     self.phase = Phase::Idle;
                     return Step::GiveUp {
                         key,
-                        why: why.unwrap_or("the highlight changed"),
+                        why: why.unwrap_or("高亮已切换"),
                     };
                 }
                 if loaded && !world.moving {
@@ -178,7 +178,7 @@ impl Machine {
                     self.failed = Some(key);
                     return Step::GiveUp {
                         key,
-                        why: "the model did not load in 5 s",
+                        why: "模型 5 秒内未载入",
                     };
                 }
                 Step::Nothing
@@ -188,7 +188,7 @@ impl Machine {
                     self.phase = Phase::Idle;
                     return Step::Delete {
                         key,
-                        why: why.unwrap_or("the highlight changed"),
+                        why: why.unwrap_or("高亮已切换"),
                     };
                 }
                 Step::Nothing
@@ -299,7 +299,7 @@ mod tests {
             m.update(ms(900), row(2), false),
             Step::Delete {
                 key: 1,
-                why: "the highlight changed"
+                why: "高亮已切换"
             }
         );
         assert_eq!(m.shown(), None, "never two at once");
@@ -317,33 +317,33 @@ mod tests {
                     enabled: false,
                     ..ON
                 },
-                "Ghost preview is off",
+                "幽灵预览已关闭",
             ),
             (
                 World { row: None, ..ON },
-                "you left the list or closed the menu",
+                "你已离开列表或关闭菜单",
             ),
             (
                 World {
                     in_vehicle: true,
                     ..ON
                 },
-                "you are in a vehicle",
+                "你在载具内",
             ),
-            (World { dead: true, ..ON }, "you died"),
+            (World { dead: true, ..ON }, "你已死亡"),
             (
                 World {
                     loading: true,
                     ..ON
                 },
-                "a load, fade, cutscene or character switch",
+                "正在读档、淡入淡出、过场或切换角色",
             ),
             (
                 World {
                     spawning: true,
                     ..ON
                 },
-                "you are spawning a vehicle",
+                "正在生成载具",
             ),
         ];
         for (world, why) in cases {
@@ -405,7 +405,7 @@ mod tests {
             m.update(ms(5300), row(7), false),
             Step::GiveUp {
                 key: 7,
-                why: "the model did not load in 5 s"
+                why: "模型 5 秒内未载入"
             }
         );
         assert!(m.idle());

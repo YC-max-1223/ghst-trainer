@@ -340,16 +340,16 @@ fn viper_missing(game: &Game, f: Feat) -> Option<String> {
         .find(|(_, hash)| game.natives.find(*hash).is_none())
     {
         return Some(format!(
-            "Not in this executable: the title's native {name} was not found."
+            "本程序中未找到：游戏 native {name} 未找到。"
         ));
     }
     if let Some(site) = game.engine.first_missing(need.engine) {
         return Some(format!(
-            "Not in this executable: VIper's engine site {site} was not found (VIper's sites are for the 1.0.2.1 build; see ghst-trainer.log)."
+            "本程序中未找到：未找到 VIper 引擎站点 {site}（VIper 站点对应 1.0.2.1 版本；见 ghst-trainer.log）。"
         ));
     }
     (!game.sites.has(need.sites))
-        .then(|| "Not in this executable: the title's code for it was not found.".to_owned())
+        .then(|| "本程序中未找到：游戏对应代码未找到。".to_owned())
 }
 
 /// The menu's value of a feature's row.
@@ -373,7 +373,7 @@ pub fn ask(f: Feat, value: Value) -> Result<bool, String> {
             Ok(on)
         }
         (None, _, _) => Ok(true),
-        (Some(_), _, other) => Err(format!("a toggle takes on or off, not {other:?}")),
+        (Some(_), _, other) => Err(format!("开关只接受开或关，不是 {other:?}")),
     }
 }
 
@@ -409,7 +409,7 @@ impl Game {
         // SAFETY: forwarded; it takes nothing.
         let me = unsafe { self.native(PLAYER_PED_ID, &[]) }?;
         if me[0] == 0 && me[1] == 0 {
-            return Err("there is no player".into());
+            return Err("没有玩家角色".into());
         }
         Ok([me[0], me[1]])
     }
@@ -425,7 +425,7 @@ impl Game {
             let v = self.native(GET_PLAYER_VEHICLE, &[])?;
             let veh = [v[0], v[1]];
             if veh == [0, 0] {
-                return Err("you're not in a vehicle".into());
+                return Err("你不在载具中".into());
             }
             let passengers =
                 self.native(GET_VEHICLE_MAX_PASSENGERS, &[veh[0], veh[1]])?[0] as u32 as i32;
@@ -436,7 +436,7 @@ impl Game {
                     return Ok(veh);
                 }
             }
-            Err("you're not in a vehicle".into())
+            Err("你不在载具中".into())
         }
     }
 
@@ -445,8 +445,8 @@ impl Game {
     /// # Safety
     /// On the title's thread, from the deferred call.
     pub(super) unsafe fn my_vehicle_ptr(&self) -> Result<usize, String> {
-        let ped = self.ped().ok_or("there is no player")?;
-        let id = read_u32(ped + eng::ENTITY_ID).ok_or("the player's id does not read")?;
+        let ped = self.ped().ok_or("没有玩家角色")?;
+        let id = read_u32(ped + eng::ENTITY_ID).ok_or("无法读取玩家 ID")?;
         // SAFETY: the title's functions at sites checked by their bytes, with what they take.
         unsafe {
             let comp: unsafe extern "win64" fn(u32) -> usize =
@@ -460,17 +460,17 @@ impl Game {
                 mem::read_u64(c + eng::PED_VEHICLE_INFO).unwrap_or(0) as usize
             };
             if info == 0 {
-                return Err("you're not in a vehicle".into());
+                return Err("你不在载具中".into());
             }
             let flags = mem::read_vec(info + eng::VEHICLE_INFO_FLAGS, 1)
-                .ok_or("the vehicle info does not read")?[0];
+                .ok_or("无法读取载具信息")?[0];
             if flags & eng::IN_VEHICLE == 0 {
-                return Err("you're not in a vehicle".into());
+                return Err("你不在载具中".into());
             }
             let vid = read_u32(info + eng::VEHICLE_INFO_VEHICLE_ID)
-                .ok_or("the vehicle info does not read")?;
+                .ok_or("无法读取载具信息")?;
             match veh_of(vid) {
-                0 => Err("the vehicle is gone".into()),
+                0 => Err("载具已消失".into()),
                 v => Ok(v),
             }
         }
@@ -488,20 +488,20 @@ impl Game {
             // SAFETY: forwarded from this function's contract.
             return unsafe { self.viper_fallback(f, on) };
         }
-        let state = if on { "on" } else { "off" };
+        let state = if on { "开启" } else { "关闭" };
         // SAFETY: on the title's thread (this function's contract); each call is a native with VIper's argument
         // shape, or a title function at a site checked by its bytes, with VIper's arguments.
         unsafe {
             match f {
                 Feat::Ammo => {
-                    let ped = self.ped().ok_or("there is no player")?;
+                    let ped = self.ped().ok_or("没有玩家角色")?;
                     let id =
-                        read_u32(ped + eng::ENTITY_ID).ok_or("the player's id does not read")?;
+                        read_u32(ped + eng::ENTITY_ID).ok_or("无法读取玩家 ID")?;
                     let get: unsafe extern "win64" fn(u32) -> usize =
                         std::mem::transmute(self.eng(Engine::InventoryGet)?);
                     let inventory = get(id);
                     if inventory == 0 {
-                        return Err("the player has no inventory".into());
+                        return Err("玩家没有背包".into());
                     }
                     let set: unsafe extern "win64" fn(usize, u8) =
                         std::mem::transmute(self.eng(Engine::InvSetInfiniteClip)?);
@@ -523,7 +523,7 @@ impl Game {
                             mem::write(at, &flags.to_le_bytes());
                         }
                     }
-                    Ok(format!("infinite ammo {state}"))
+                    Ok(format!("无限弹药 {state}"))
                 }
                 Feat::Stamina => {
                     let me = self.me()?;
@@ -532,29 +532,29 @@ impl Game {
                     let now =
                         self.native(GET_PED_CONFIG_FLAG, &[me[0], me[1], flag])?[0] & 0xFF != 0;
                     if now == on {
-                        Ok(format!("infinite stamina {state}"))
+                        Ok(format!("无限体力 {state}"))
                     } else {
-                        Err("the game refused the stamina flag".into())
+                        Err("游戏拒绝了体力标记".into())
                     }
                 }
                 Feat::FastRun => {
-                    let ped = self.ped().ok_or("there is no player")?;
+                    let ped = self.ped().ok_or("没有玩家角色")?;
                     let id =
-                        read_u32(ped + eng::ENTITY_ID).ok_or("the player's id does not read")?;
+                        read_u32(ped + eng::ENTITY_ID).ok_or("无法读取玩家 ID")?;
                     let comp: unsafe extern "win64" fn(u32) -> usize =
                         std::mem::transmute(self.eng(Engine::PedComponent51)?);
                     let c = comp(id);
                     if c == 0 {
-                        return Err("the player has no player state".into());
+                        return Err("玩家没有角色状态".into());
                     }
                     let mult = if on { FAST_RUN } else { 1.0 };
                     if !mem::write(
                         c + eng::RUN_MULTIPLIER,
                         &mult.clamp(0.0, eng::RUN_MULTIPLIER_MAX).to_le_bytes(),
                     ) {
-                        return Err("the run multiplier could not be written".into());
+                        return Err("无法写入奔跑倍率".into());
                     }
-                    Ok(format!("fast run {state} (x{mult})"))
+                    Ok(format!("快速奔跑 {state}（x{mult}）"))
                 }
                 Feat::Proof(i) => {
                     let me = self.me()?;
@@ -563,17 +563,17 @@ impl Game {
                         SET_PED_DAMAGE_TYPE_MULTIPLIER,
                         &[me[0], me[1], kind, f32_slot(if on { 0.0 } else { 1.0 })],
                     )?;
-                    Ok(format!("damage type {kind} proof {state}"))
+                    Ok(format!("{kind} 防护 {state}"))
                 }
                 Feat::NoRagdoll => {
                     let me = self.me()?;
                     self.native(SET_PED_CAN_RAGDOLL, &[me[0], me[1], u64::from(!on)])?;
-                    Ok(format!("no ragdoll {state}"))
+                    Ok(format!("布娃娃 {state}"))
                 }
                 Feat::VehicleGod => {
                     let veh = self.my_vehicle()?;
                     self.native(SET_ENTITY_INVINCIBLE, &[veh[0], veh[1], u64::from(on)])?;
-                    Ok(format!("vehicle invincible {state}"))
+                    Ok(format!("载具无敌 {state}"))
                 }
                 Feat::Power => {
                     let veh = self.my_vehicle()?;
@@ -585,7 +585,7 @@ impl Game {
                             f32_slot(if on { POWER_PERCENT } else { 0.0 }),
                         ],
                     )?;
-                    Ok(format!("more power {state}"))
+                    Ok(format!("动力增强 {state}"))
                 }
                 Feat::Engine => {
                     let veh = self.my_vehicle()?;
@@ -597,8 +597,8 @@ impl Game {
                     let now = self.native(IS_VEHICLE_ENGINE_ON, &[veh[0], veh[1]])?[0] & 0xFF != 0;
                     ENGINE_ON.store(now, Ordering::Relaxed);
                     Ok(format!(
-                        "engine asked {state}, now {}",
-                        if now { "on" } else { "off" }
+                        "引擎请求 {state}，当前 {}",
+                        if now { "开启" } else { "关闭" }
                     ))
                 }
                 Feat::Flip => {
@@ -606,24 +606,24 @@ impl Game {
                     let heading = self.native(GET_ENTITY_HEADING, &[h[0], h[1]])?;
                     let heading = f32::from_bits(heading[0] as u32);
                     if !heading.is_finite() {
-                        return Err("the vehicle's heading is not a number".into());
+                        return Err("载具朝向不是数字".into());
                     }
                     self.native(SET_ENTITY_HEADING, &[h[0], h[1], f32_slot(heading)])?;
                     self.place_on_ground(self.my_vehicle_ptr()?)?;
-                    Ok(format!("vehicle flipped upright (heading {heading:.1})"))
+                    Ok(format!("载具已翻正（朝向 {heading:.1}）"))
                 }
                 Feat::Boost => {
                     let veh = self.my_vehicle_ptr()?;
                     let id =
-                        read_u32(veh + eng::ENTITY_ID).ok_or("the vehicle's id does not read")?;
+                        read_u32(veh + eng::ENTITY_ID).ok_or("无法读取载具 ID")?;
                     let phys: unsafe extern "win64" fn(u32) -> usize =
                         std::mem::transmute(self.eng(Engine::PhysicsComponent)?);
                     let p = phys(id);
                     if p == 0 {
-                        return Err("the vehicle has no physics".into());
+                        return Err("载具没有物理数据".into());
                     }
                     let f = mem::read_vec(veh + eng::ENTITY_FORWARD, 12)
-                        .ok_or("the vehicle's axes do not read")?;
+                        .ok_or("无法读取载具轴向")?;
                     let axis =
                         |i: usize| f32::from_le_bytes(f[i * 4..i * 4 + 4].try_into().unwrap());
                     #[repr(C, align(16))]
@@ -635,30 +635,30 @@ impl Game {
                         0.0,
                     ]);
                     if !v.0.iter().all(|c| c.is_finite()) {
-                        return Err("the vehicle's axes are not numbers".into());
+                        return Err("载具轴向不是数字".into());
                     }
                     let set: unsafe extern "win64" fn(usize, *const Float4) =
                         std::mem::transmute(self.eng(Engine::PhysicsSetVelocity)?);
                     set(p, &v);
-                    Ok(format!("boost to {BOOST_SPEED} m/s"))
+                    Ok(format!("加速至 {BOOST_SPEED} 米/秒"))
                 }
                 Feat::Waypoint => self.teleport_to_waypoint(super::FRAMES.load(Ordering::Relaxed)),
                 Feat::Slow => {
                     let at = self.eng(Engine::TimeScaleSet)?;
                     let code =
-                        mem::read_vec(at, 16).ok_or("the time scale function does not read")?;
+                        mem::read_vec(at, 16).ok_or("无法读取时间缩放函数")?;
                     let (d, end) = eng::TIME_WARP_BLOCKED_DISP;
                     let blocked = (at + end).wrapping_add_signed(i32::from_le_bytes(
                         code[d..d + 4].try_into().unwrap(),
                     ) as isize);
                     if mem::read_vec(blocked, 1).is_none_or(|b| b[0] != 0) {
                         return Err(
-                            "the game owns the time scale now (a cutscene or an ability)".into(),
+                            "当前由游戏控制时间缩放（过场或技能）".into(),
                         );
                     }
                     let set: unsafe extern "win64" fn(f32) = std::mem::transmute(at);
                     set(if on { SLOW } else { 1.0 }.clamp(0.05, 1.0));
-                    Ok(format!("slow motion {state}"))
+                    Ok(format!("慢动作 {state}"))
                 }
                 Feat::Weapon(hash) => self.give_weapon(hash, config().ammo),
                 Feat::Loadout => {
@@ -671,7 +671,7 @@ impl Game {
                                 .unwrap_or_else(|why| format!("{h:#010x}: {why}"))
                         })
                         .collect();
-                    Ok(format!("loadout: {}", lines.join("; ")))
+                    Ok(format!("武器套装：{}", lines.join("; ")))
                 }
             }
         }
@@ -682,14 +682,14 @@ impl Game {
     /// # Safety
     /// On the title's thread, from the deferred call.
     unsafe fn viper_fallback(&self, f: Feat, on: bool) -> Result<String, String> {
-        let state = if on { "on" } else { "off" };
+        let state = if on { "开启" } else { "关闭" };
         // SAFETY: natives found by hash, with their NativeDB slots.
         unsafe {
             let me = self.me()?;
             let vehicle = || -> Result<[u64; 2], String> {
                 let v = self.call(N::GET_VEHICLE_PED_IS_USING, &[me[0], me[1], 0])?;
                 if [v[0], v[1]] == [0, 0] {
-                    Err("you're not in a vehicle".into())
+                    Err("你不在载具中".into())
                 } else {
                     Ok([v[0], v[1]])
                 }
@@ -701,7 +701,7 @@ impl Game {
                         &[me[0], me[1], u64::from(on)],
                     )?;
                     Ok(format!(
-                        "infinite ammo {state} (natives: VIper's engine site was not found)"
+                        "无限弹药 {state}（native：未找到 VIper 引擎站点）"
                     ))
                 }
                 Feat::FastRun => {
@@ -710,12 +710,12 @@ impl Game {
                         N::SET_PED_MOVE_RATE_OVERRIDE,
                         &[me[0], me[1], fl(if on { FAST_RUN } else { 1.0 })],
                     )?;
-                    Ok(format!("fast run {state} (natives)"))
+                    Ok(format!("快速奔跑 {state}（native）"))
                 }
                 Feat::Slow => {
                     super::more::SLOW_HELD.store(on, Ordering::Relaxed);
                     self.call(N::SET_TIME_SCALE, &[fl(if on { SLOW } else { 1.0 })])?;
-                    Ok(format!("slow motion {state} (natives)"))
+                    Ok(format!("慢动作 {state}（native）"))
                 }
                 Feat::Boost => {
                     let v = vehicle()?;
@@ -723,22 +723,22 @@ impl Game {
                         N::SET_VEHICLE_FORWARD_SPEED,
                         &[v[0], v[1], fl(BOOST_SPEED), 0],
                     )?;
-                    Ok(format!("boost to {BOOST_SPEED} m/s (natives)"))
+                    Ok(format!("加速至 {BOOST_SPEED} 米/秒（native）"))
                 }
                 Feat::Flip => {
                     let v = vehicle()?;
                     let r = out_v3(&self.call(N::GET_ENTITY_ROTATION, &[v[0], v[1], 2])?);
                     if !r[2].is_finite() {
-                        return Err("the vehicle's rotation is not a number".into());
+                        return Err("载具旋转不是数字".into());
                     }
                     let up = v3([0.0, 0.0, r[2]]);
                     self.call(N::SET_ENTITY_ROTATION, &[v[0], v[1], up[0], up[1], 2, 1])?;
                     Ok(format!(
-                        "vehicle flipped upright (heading {:.1}, natives)",
+                        "载具已翻正（朝向 {:.1}，native）",
                         r[2]
                     ))
                 }
-                _ => Err("no fallback".into()),
+                _ => Err("无回退方案".into()),
             }
         }
     }
@@ -748,25 +748,25 @@ impl Game {
     /// # Safety
     /// On the title's thread, from the deferred call.
     unsafe fn give_weapon(&self, hash: u32, ammo: u32) -> Result<String, String> {
-        let ped = self.ped().ok_or("there is no player")?;
+        let ped = self.ped().ok_or("没有玩家角色")?;
         // SAFETY: the title's functions at sites checked by their bytes, with VIper's arguments.
         unsafe {
             let registry = mem::read_u64(self.eng(Engine::ItemDefRegistry)?).unwrap_or(0) as usize;
             if registry == 0 {
-                return Err("the item registry is not loaded".into());
+                return Err("物品注册表未加载".into());
             }
             let find: unsafe extern "win64" fn(usize, u32) -> usize =
                 std::mem::transmute(self.eng(Engine::ItemDefFind)?);
             let rec = find(registry, hash);
             if rec == 0 || read_u32(rec + eng::ITEMDEF_REC_TYPE) != Some(eng::ITEM_TYPE_WEAPON) {
-                return Err(format!("the game has no weapon {hash:#010x}"));
+                return Err(format!("游戏没有武器 {hash:#010x}"));
             }
-            let id = read_u32(ped + eng::ENTITY_ID).ok_or("the player's id does not read")?;
+            let id = read_u32(ped + eng::ENTITY_ID).ok_or("无法读取玩家 ID")?;
             let get: unsafe extern "win64" fn(u32) -> usize =
                 std::mem::transmute(self.eng(Engine::InventoryGet)?);
             let inventory = get(id);
             if inventory == 0 {
-                return Err("the player has no inventory".into());
+                return Err("玩家没有背包".into());
             }
             #[repr(C, align(16))]
             struct Request([u8; inv::GIVE_REQ_SIZE]);
@@ -790,10 +790,10 @@ impl Game {
             );
             if txn == 0 {
                 return Err(format!(
-                    "the inventory did not take {hash:#010x} (already carried, or no slot)"
+                    "背包未接收 {hash:#010x}（已携带或无槽位）"
                 ));
             }
-            let given = format!("weapon {hash:#010x} with {ammo} rounds");
+            let given = format!("武器 {hash:#010x}，弹药 {ammo} 发");
             if leonida_menu::config::weapon_pickups() {
                 return self.drop_as_pickup(hash, given);
             }
@@ -866,18 +866,18 @@ pub fn report(game: &Game) -> Vec<String> {
         .iter()
         .map(|(id, f)| match missing(game, *f) {
             None if by_fallback(game, *f) => {
-                format!("{id}: on (ViceMenu natives: VIper's engine site was not found)")
+                format!("{id}: 开启（ViceMenu native：未找到 VIper 引擎站点）")
             }
             None => {
                 let r = route(*f);
                 let how = match (r.natives.is_empty(), r.engine.is_empty()) {
-                    (false, true) => "natives",
-                    (true, false) => "engine sites",
-                    _ => "natives and engine sites",
+                    (false, true) => "native",
+                    (true, false) => "引擎站点",
+                    _ => "native 与引擎站点",
                 };
-                format!("{id}: on ({how})")
+                format!("{id}: 开启（{how}）")
             }
-            Some(why) => format!("{id}: MAY NOT WORK (orange star, nothing called): {why}"),
+            Some(why) => format!("{id}: 可能不可用（橙色星标，未调用）：{why}"),
         })
         .collect();
     for id in [
@@ -894,7 +894,7 @@ pub fn report(game: &Game) -> Vec<String> {
         let extra = super::viper_port::feat(id).unwrap();
         out.push(match super::viper_port::missing(game, extra) {
             None => format!("{id}: on (VIper port)"),
-            Some(why) => format!("{id}: MAY NOT WORK (orange star, nothing called): {why}"),
+            Some(why) => format!("{id}: 可能不可用（橙色星标，未调用）：{why}"),
         });
     }
     out

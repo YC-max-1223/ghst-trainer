@@ -27,11 +27,13 @@ pub struct Glyph {
     pub alpha: Vec<u8>,
 }
 
-/// A face at one size: the printable ASCII characters.
+/// A face at one size: the printable ASCII characters plus any non-ASCII UI glyphs.
 #[derive(Clone, Debug, Default)]
 pub struct Atlas {
     /// Characters 32 to 126.
     pub glyphs: Vec<Glyph>,
+    /// Non-ASCII glyphs (menu labels and notices), keyed by character.
+    pub extra: std::collections::BTreeMap<char, Glyph>,
     /// Above and below the baseline, in pixels.
     pub ascent: i32,
     pub descent: i32,
@@ -41,7 +43,9 @@ impl Atlas {
     /// The glyph of `c`; `?` for one it does not have.
     pub fn glyph(&self, c: char) -> Option<&Glyph> {
         let at = |c: u32| c.checked_sub(32).and_then(|i| self.glyphs.get(i as usize));
-        at(c as u32).or_else(|| at(u32::from(b'?')))
+        at(c as u32)
+            .or_else(|| self.extra.get(&c))
+            .or_else(|| at(u32::from(b'?')))
     }
 
     /// How wide `text` is.
@@ -120,6 +124,7 @@ impl FontSource for Dots {
             .collect();
         Atlas {
             glyphs,
+            extra: Default::default(),
             ascent: 8 * dot as i32,
             descent: 2 * dot as i32,
         }

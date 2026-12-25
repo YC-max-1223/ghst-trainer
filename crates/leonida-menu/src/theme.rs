@@ -17,7 +17,7 @@ pub enum Motion {
 }
 
 impl Motion {
-    pub const LABELS: [&'static str; 3] = ["Full", "Reduced", "Off"];
+    pub const LABELS: [&'static str; 3] = ["完整", "减弱", "关闭"];
 
     pub fn from_index(i: usize) -> Motion {
         match i {

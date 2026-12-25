@@ -136,7 +136,7 @@ const SPAWN_SITES: [Engine; 5] = [
 /// Why a Character row cannot work in this run, if so.
 pub fn missing(game: &Game, id: &str) -> Option<String> {
     let not_found =
-        |name: &str| format!("Not in this executable: the title's {name} was not found.");
+        |name: &str| format!("本程序中没有：未找到游戏 {name}。");
     if let Some((name, _)) = SWAP_NATIVES
         .iter()
         .find(|(_, h)| game.natives.find(*h).is_none())
@@ -160,7 +160,7 @@ pub fn missing(game: &Game, id: &str) -> Option<String> {
         && id != "ped.yourself"
         && let Some(name) = game.engine.first_missing(&SPAWN_SITES)
     {
-        return Some(not_found(&format!("ped spawn function {name}")));
+        return Some(not_found(&format!("人物生成函数 {name}")));
     }
     None
 }
@@ -224,7 +224,7 @@ impl Game {
         // SAFETY: forwarded; super::PLAYER_PED_ID takes nothing.
         let me = unsafe { self.native(super::PLAYER_PED_ID, &[]) }?;
         if me[0] == 0 && me[1] == 0 {
-            return Err("there is no player".into());
+            return Err("没有玩家角色".into());
         }
         Ok([me[0], me[1]])
     }
@@ -242,7 +242,7 @@ impl Game {
             )
         };
         if out == [0, 0] {
-            return Err("the game made no script reference for that ped".into());
+            return Err("游戏未为该人物建立脚本引用".into());
         }
         Ok(out)
     }
@@ -261,7 +261,7 @@ impl Game {
             } else if self.yes_of(IS_SCREEN_FADED_OUT, &[]) || self.yes_of(IS_CUTSCENE_PLAYING, &[])
             {
                 Some(
-                    "not during a cutscene (the screen is faded out or a cutscene is playing)."
+                    "过场动画期间不可用（画面淡出或正在播放过场）"
                         .into(),
                 )
             } else if self.yes_of(IS_PED_IN_ANY_VEHICLE, &[me[0], me[1], 0, 0, 0]) {
@@ -601,19 +601,19 @@ impl Game {
         // SAFETY: forwarded.
         let me = unsafe { self.player_ref() }?;
         if let Some(why) = unsafe { self.switch_blocked(me) } {
-            return Err(format!("Not switched: {why}"));
+            return Err(format!("未切换：{why}"));
         }
         // SAFETY: forwarded; GET_PARTNER_CHARACTER_HASH takes nothing.
         let partner = unsafe { self.native(GET_PARTNER_CHARACTER_HASH, &[]) }?[0] as u32;
         if partner == 0 {
-            return Err("Not switched: the game names no partner character here.".into());
+            return Err("未切换：这里没有可搭档的角色。".into());
         }
         // SAFETY: forwarded; VI_GET_PERSISTENT_CHARACTER (character) -> perschar.
         let e = unsafe { self.native(VI_GET_PERSISTENT_CHARACTER, &[u64::from(partner)]) }?;
         let e = [e[0], e[1]];
         if e == [0, 0] {
             return Err(format!(
-                "Not switched: {} is not available here.",
+                "未切换：{} 在此不可用。",
                 lead_name(partner)
             ));
         }
@@ -623,22 +623,22 @@ impl Game {
         // SAFETY: forwarded.
         if !unsafe { self.exists(p) } {
             return Err(format!(
-                "Not switched: {} is not in the world here.",
+                "未切换：{} 不在当前世界中。",
                 lead_name(partner)
             ));
         }
         if p == me {
-            return Ok(format!("character: you already are {}", lead_name(partner)));
+            return Ok(format!("角色：你已是 {}", lead_name(partner)));
         }
         // SAFETY: forwarded.
         if !unsafe { self.become_ped(me, p, frame) } {
-            return Err("Not switched: the game did not switch.".into());
+            return Err("未切换：游戏未完成切换。".into());
         }
         if let Some(old) = self.remember(me, p, false, u64::from(partner)) {
             // SAFETY: forwarded.
             unsafe { self.delete_made(old) };
         }
-        let line = format!("character: you are {} now", lead_name(partner));
+        let line = format!("角色：你现在是 {}", lead_name(partner));
         log(&format!("update {frame}: swap: {line}"));
         knobs::notify(&line, false);
         Ok(line)
@@ -650,12 +650,12 @@ impl Game {
         // SAFETY: forwarded.
         let me = unsafe { self.player_ref() }?;
         if let Some(why) = unsafe { self.switch_blocked(me) } {
-            return Err(format!("Not switched: {why}"));
+            return Err(format!("未切换：{why}"));
         }
         let mine = self.local_ped()?;
         let at = self
             .position_of(mine)
-            .ok_or("the player's position did not read")?;
+            .ok_or("无法读取玩家位置")?;
         let mut near: Vec<(f32, usize)> = self
             .pool_live(Engine::PedPool)?
             .into_iter()
@@ -686,12 +686,12 @@ impl Game {
         }
         let Some(p) = pick else {
             return Err(format!(
-                "Not switched: no living person (not a story character) within {NEAREST_M:.0} m."
+                "未切换：{NEAREST_M:.0} m 内没有活人（非剧情角色）。"
             ));
         };
         // SAFETY: forwarded.
         if !unsafe { self.become_ped(me, p, frame) } {
-            return Err("Not switched: the game did not switch.".into());
+            return Err("未切换：游戏未完成切换。".into());
         }
         // SAFETY: forwarded.
         let model = unsafe { self.model_of_ref(p) };
@@ -700,7 +700,7 @@ impl Game {
             unsafe { self.delete_made(old) };
         }
         let line = format!(
-            "character: you are {} now (Yourself to return)",
+            "角色：你现在是 {}（可切回自己）",
             name_of(model)
         );
         log(&format!("update {frame}: swap: {line}"));
@@ -716,18 +716,18 @@ impl Game {
         // SAFETY: forwarded.
         let me = unsafe { self.player_ref() }?;
         if let Some(why) = unsafe { self.switch_blocked(me) } {
-            return Err(format!("Not switched: {why}"));
+            return Err(format!("未切换：{why}"));
         }
         *pending() = Some(Pending { hash, since: frame });
         // SAFETY: forwarded.
         unsafe { self.keep_swap(frame) }?;
         if pending().is_some() {
             Ok(format!(
-                "character: requesting {} (waiting for the model to load)",
+                "角色：正在请求 {}（等待模型载入）",
                 name_of(hash)
             ))
         } else {
-            Ok(format!("character: you are {} now", name_of(hash)))
+            Ok(format!("角色：你现在是 {}", name_of(hash)))
         }
     }
 
@@ -750,11 +750,11 @@ impl Game {
         // SAFETY: forwarded.
         let me = match unsafe { self.player_ref() } {
             Ok(me) => me,
-            Err(why) => return fail(format!("Not switched: {why}")),
+            Err(why) => return fail(format!("未切换：{why}")),
         };
         // SAFETY: forwarded.
         if let Some(why) = unsafe { self.switch_blocked(me) } {
-            return fail(format!("Not switched: {why}"));
+            return fail(format!("未切换：{why}"));
         }
         // SAFETY: forwarded; REQUEST_MODEL (hash, true), HAS_MODEL_LOADED (hash).
         let requested = unsafe {
@@ -763,14 +763,14 @@ impl Game {
         };
         let loaded = match requested {
             Ok(r) => r[0] & 0xFF != 0,
-            Err(why) => return fail(format!("Not switched: {why}.")),
+            Err(why) => return fail(format!("未切换：{why}.")),
         };
         if !loaded {
             if frame.saturating_sub(since) >= MODEL_WAIT {
                 // SAFETY: forwarded.
                 let _ = unsafe { self.native(SET_MODEL_AS_NO_LONGER_NEEDED, &[hash]) };
                 return fail(format!(
-                    "Not switched: {} did not load in about 5 s.",
+                    "未切换：{} 约 5 秒内未加载。",
                     name_of(hash)
                 ));
             }
@@ -780,7 +780,7 @@ impl Game {
         let made = (|| {
             let (id, kind) = self.lookup_model(hash)?;
             if kind != eng::archetype::TYPE_PED {
-                return Err("that model is not a ped".to_owned());
+                return Err("该模型不是人物".to_owned());
             }
             let mine = self.local_ped()?;
             let at = self.ahead_of(mine, BESIDE_M)?;
@@ -792,7 +792,7 @@ impl Game {
         let _ = unsafe { self.native(SET_MODEL_AS_NO_LONGER_NEEDED, &[hash]) };
         let p = match made {
             Ok(p) => p,
-            Err(why) => return fail(format!("Not switched: {why}.")),
+            Err(why) => return fail(format!("未切换：{why}.")),
         };
         // SAFETY: forwarded; SET_ENTITY_AS_MISSION_ENTITY (entity, true, true): keep the ped from being cleaned up.
         let _ = unsafe { self.native(SET_ENTITY_AS_MISSION_ENTITY, &[p[0], p[1], 1, 1]) };
@@ -800,7 +800,7 @@ impl Game {
         if !unsafe { self.become_ped(me, p, frame) } {
             // SAFETY: forwarded.
             unsafe { self.delete_made(p) };
-            return fail("Not switched: the game did not switch.".into());
+            return fail("未切换：游戏未完成切换。".into());
         }
         // A ped GHST made before, that you are leaving, is removed; one from the world stays.
         if let Some(old) = self.remember(me, p, true, hash) {
@@ -808,7 +808,7 @@ impl Game {
             unsafe { self.delete_made(old) };
         }
         let line = format!(
-            "character: you are {} now (Yourself to return)",
+            "角色：你现在是 {}（可切回自己）",
             name_of(hash)
         );
         log(&format!("update {frame}: swap: {line}"));
@@ -832,28 +832,28 @@ impl Game {
     /// On the title's thread, from the deferred call.
     unsafe fn back_to_yourself(&self, frame: u64) -> Result<String, String> {
         let Some(t) = *taken() else {
-            return Err("You are already yourself (no earlier swap to go back from).".into());
+            return Err("你已经是自己（没有之前的角色切换可回退）。".into());
         };
         // SAFETY: forwarded.
         let me = unsafe { self.player_ref() }?;
         if me == t.own {
             *taken() = None;
             leonida_menu::knobs::set_current_ped(None);
-            return Ok("character: already yourself".into());
+            return Ok("角色：已是自己".into());
         }
         // SAFETY: forwarded.
         if !unsafe { self.exists(t.own) } {
             *taken() = None;
             leonida_menu::knobs::set_current_ped(None);
-            return Err("Not switched back: your own ped is gone.".into());
+            return Err("未切回：你自己的角色已消失。".into());
         }
         // SAFETY: forwarded.
         if let Some(why) = unsafe { self.switch_blocked(me) } {
-            return Err(format!("Not switched back: {why}"));
+            return Err(format!("未切回：{why}"));
         }
         // SAFETY: forwarded.
         if !unsafe { self.become_ped(me, t.own, frame) } {
-            return Err("Not switched back: the game did not switch.".into());
+            return Err("未切回：游戏未完成切换。".into());
         }
         *taken() = None;
         leonida_menu::knobs::set_current_ped(None);

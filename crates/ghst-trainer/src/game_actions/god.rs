@@ -30,7 +30,7 @@ impl Game {
             unsafe { set(ped, t, multiplier(on)) };
         }
         Ok(format!(
-            "damage multipliers ({} types) set to {}",
+            "伤害倍率（{} 类）已设为 {}",
             eng::DAMAGE_TYPES,
             multiplier(on)
         ))

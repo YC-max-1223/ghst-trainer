@@ -102,7 +102,7 @@ pub enum M {
 }
 
 /// Customize rows no native of this game's table can do: shown dimmed, with why.
-pub const NO_NATIVE: &str = "Dimmed: no verified way to do this in this game yet.";
+pub const NO_NATIVE: &str = "不可用：本版本尚未验证可行方式。";
 
 /// Why a Customize row is dimmed, if it is: no native in this game, or a native not yet verified.
 pub fn no_native_why(_id: &str) -> Option<&'static str> {
@@ -360,7 +360,7 @@ pub fn natives(m: M) -> Vec<N> {
 pub fn missing_of(game: &Game, list: &[N]) -> Option<String> {
     list.iter()
         .find(|n| game.natives.find(n.hash).is_none())
-        .map(|n| format!("Not in this executable: the game's native {} was not found (the row may not work: pressing it calls nothing; see ghst-trainer.log).", n.name))
+        .map(|n| format!("本程序中没有：未找到游戏 native {}（该项可能无效：按下不触发；见 ghst-trainer.log）。", n.name))
 }
 
 pub fn missing(game: &Game, m: M) -> Option<String> {
@@ -530,14 +530,14 @@ pub fn value(m: M) -> Value {
 pub fn ask(m: M, value: Value) -> Result<bool, String> {
     if let M::Attribute(c, a) = m {
         let Value::Number(v) = value else {
-            return Err("an attribute takes a number".into());
+            return Err("该属性需填写数字".into());
         };
         ATTR[c * 4 + a].store(v.clamp(0.0, 100.0) as u32, Ordering::Relaxed);
         return Ok(true);
     }
     if m == M::SpawnClean {
         let Value::Bool(want) = value else {
-            return Err("this row is on or off".into());
+            return Err("这一项只接受开或关".into());
         };
         SPAWN_CLEAN.store(want, Ordering::Relaxed);
         return Ok(true);
@@ -550,12 +550,12 @@ pub fn ask(m: M, value: Value) -> Result<bool, String> {
         if m == M::AutoRepair {
             match leonida_menu::config::set_auto_repair(want) {
                 Ok(()) => log(&format!(
-                    "autorepair: {} (kept in the ini)",
-                    if want { "on" } else { "off" }
+                    "自动修复：{}（已写入配置）",
+                    if want { "开启" } else { "关闭" }
                 )),
                 Err(why) => log(&format!(
-                    "autorepair: {} (not kept: {why})",
-                    if want { "on" } else { "off" }
+                    "自动修复：{}（未保存：{why}）",
+                    if want { "开启" } else { "关闭" }
                 )),
             }
         }
@@ -568,7 +568,7 @@ pub fn ask(m: M, value: Value) -> Result<bool, String> {
         let v = match value {
             Value::Number(v) => v as f32,
             Value::Index(i) => i as f32,
-            _ => return Err("this row takes a number".into()),
+            _ => return Err("这一项需填写数字".into()),
         };
         // A stored 0 reads as the row's default: keep a tiny non-zero for a real 0 where the default is not 0.
         let stored = if v == 0.0 && number_slot(m).is_some_and(|(_, d)| d != 0.0) {
@@ -741,7 +741,7 @@ impl Game {
     pub(super) unsafe fn ped_h(&self) -> Result<H, String> {
         // SAFETY: forwarded; PLAYER_PED_ID takes nothing.
         let r = unsafe { self.call(N::PLAYER_PED_ID, &[]) }?;
-        nonzero([r[0], r[1]]).ok_or_else(|| "there is no player".into())
+        nonzero([r[0], r[1]]).ok_or_else(|| "没有玩家角色".into())
     }
 
     /// The vehicle the player uses (ViceMenu `myVehicle`, menu.cpp:46), if any.
@@ -759,7 +759,7 @@ impl Game {
     pub(super) unsafe fn need_vehicle(&self) -> Result<(H, H), String> {
         // SAFETY: forwarded.
         let me = unsafe { self.ped_h() }?;
-        let v = unsafe { self.vehicle_h(me) }.ok_or("you're not in a vehicle")?;
+        let v = unsafe { self.vehicle_h(me) }.ok_or("你不在载具中")?;
         Ok((me, v))
     }
 
@@ -781,7 +781,7 @@ impl Game {
         if p.iter().all(|c| c.is_finite() && c.abs() < 1.0e6) {
             Ok(p)
         } else {
-            Err("the position does not read".into())
+            Err("无法读取位置".into())
         }
     }
 
@@ -791,7 +791,7 @@ impl Game {
     /// As [`Game::call`].
     pub(super) unsafe fn put(&self, e: H, p: [f32; 3]) -> Result<(), String> {
         if !p.iter().all(|c| c.is_finite()) {
-            return Err("the place is not a number".into());
+            return Err("该位置不是数字".into());
         }
         let s = v3(p);
         // SAFETY: forwarded; nine slots.
@@ -1017,7 +1017,7 @@ impl Game {
                     match r {
                         Ok(o) if o[0] & 0xFF != 0 => "set".to_owned(),
                         Ok(_) =>
-                            "refused (the decorator may not be registered by the game's scripts)"
+                            "已拒绝（该装饰项可能未被游戏脚本登记）"
                                 .to_owned(),
                         Err(e) => format!("failed: {e}"),
                     }
@@ -1121,7 +1121,7 @@ impl Game {
             log(&format!(
                 "update {frame}: spawnmode: {}",
                 if inside {
-                    "inside, but trailers and train cars stay beside you"
+                    "已进入，但拖车和火车车厢仍留在旁边"
                 } else {
                     "in front; you stay on foot"
                 }
@@ -1159,8 +1159,8 @@ impl Game {
         if inside {
             // SAFETY: forwarded.
             let line = match unsafe { self.put_inside(v) } {
-                Ok(()) => "inside: put in the driver's seat, engine running".to_string(),
-                Err(why) => format!("inside, but not put in: {why}"),
+                Ok(()) => "已进入：已坐到驾驶位，引擎已启动".to_string(),
+                Err(why) => format!("已进入，但未安置：{why}"),
             };
             log(&format!("update {frame}: spawnmode: {line}"));
         }
@@ -1172,14 +1172,14 @@ impl Game {
     /// # Safety
     /// As [`Game::call`].
     unsafe fn spawned_vehicle(&self, at: Option<[f32; 3]>) -> Result<H, String> {
-        let at = at.ok_or("the spawned vehicle's position did not read")?;
+        let at = at.ok_or("无法读取生成载具的位置")?;
         // SAFETY: forwarded.
         let v = unsafe { self.closest_vehicle(at, SPAWN_CLEAN_RADIUS) }
-            .ok_or("no vehicle reference found at the spawned vehicle's place")?;
+            .ok_or("在新生成载具的位置未找到载具引用")?;
         // SAFETY: forwarded; only the car found at the spawned car's own place is touched, never the player's.
         let own = unsafe { self.ped_h().ok().and_then(|me| self.vehicle_h(me)) };
         if own == Some(v) {
-            return Err("the vehicle found is the one you are in, not the spawned one".into());
+            return Err("找到的载具是你当前乘坐的，不是新生成的".into());
         }
         // SAFETY: forwarded.
         match unsafe { self.coords_of(v) } {
@@ -1190,7 +1190,7 @@ impl Game {
                 Ok(v)
             }
             other => Err(format!(
-                "the vehicle found is not at the spawned car's place ({other:?})"
+                "找到的载具不在新生成车辆的位置（{other:?}）"
             )),
         }
     }
@@ -1235,7 +1235,7 @@ impl Game {
                             filled.push(format!("{i}={max:.0}"));
                         }
                     }
-                    Ok(format!("vitals filled: {}", filled.join(", ")))
+                    Ok(format!("状态已满：{}", filled.join(", ")))
                 }
                 M::WeaponSet(i) => {
                     let me = self.ped_h()?;
@@ -1257,19 +1257,19 @@ impl Game {
                     for t in 0..8u64 {
                         self.call(N::SET_VEHICLE_TYRE_FIXED, &[v[0], v[1], t])?;
                     }
-                    Ok("tyres fixed".into())
+                    Ok("轮胎已修复".into())
                 }
                 M::DoorsOpen => {
                     let (_, v) = self.need_vehicle()?;
                     for d in 0..6u64 {
                         self.call(N::SET_VEHICLE_DOOR_OPEN, &[v[0], v[1], d, 0, 0])?;
                     }
-                    Ok("doors opened".into())
+                    Ok("车门已打开".into())
                 }
                 M::DoorsShut => {
                     let (_, v) = self.need_vehicle()?;
                     self.call(N::SET_VEHICLE_DOORS_SHUT, &[v[0], v[1], 0])?;
-                    Ok("doors shut".into())
+                    Ok("车门已关闭".into())
                 }
                 M::Lock | M::Unlock => {
                     let (_, v) = self.need_vehicle()?;
@@ -1277,9 +1277,9 @@ impl Game {
                     let state = if m == M::Lock { 2 } else { 1 };
                     self.call(N::SET_VEHICLE_DOORS_LOCKED, &[v[0], v[1], state])?;
                     Ok(if m == M::Lock {
-                        "doors locked"
+                        "车门已锁"
                     } else {
-                        "doors unlocked"
+                        "车门已解锁"
                     }
                     .into())
                 }
@@ -1288,66 +1288,66 @@ impl Game {
                     // ViceMenu menu.cpp:493-494: 3 on, 0 normal; 1 off (the earlier games' value).
                     let state = [0u64, 3, 1][(num(M::Lights) as usize).min(2)];
                     self.call(N::SET_VEHICLE_LIGHTS, &[v[0], v[1], state])?;
-                    Ok(format!("lights state {state}"))
+                    Ok(format!("灯光状态 {state}"))
                 }
                 M::WindowsDown => {
                     let (_, v) = self.need_vehicle()?;
                     self.call(N::ROLL_DOWN_WINDOWS, &[v[0], v[1]])?;
-                    Ok("windows down".into())
+                    Ok("车窗已降下".into())
                 }
                 M::WindowsUp => {
                     let (_, v) = self.need_vehicle()?;
                     for w in 0..8u64 {
                         self.call(N::ROLL_UP_WINDOW, &[v[0], v[1], w])?;
                     }
-                    Ok("windows up".into())
+                    Ok("车窗已升起".into())
                 }
                 M::Jump => {
                     let (_, v) = self.need_vehicle()?;
                     let speed = out_f(&self.call(N::GET_ENTITY_SPEED, &[v[0], v[1]])?);
                     // ViceMenu menu.cpp:480.
                     self.launch(v, if speed.is_finite() { speed } else { 0.0 }, 9.0)?;
-                    Ok("vehicle jump".into())
+                    Ok("载具已跳起".into())
                 }
                 M::Stop => {
                     let (_, v) = self.need_vehicle()?;
                     self.call(N::SET_VEHICLE_FORWARD_SPEED, &[v[0], v[1], f(0.0), 0])?;
-                    Ok("vehicle stopped".into())
+                    Ok("载具已停止".into())
                 }
                 M::SpeedLimit => {
                     let (_, v) = self.need_vehicle()?;
                     let limit = num(M::SpeedLimit).max(0.0);
                     self.call(N::SET_VEHICLE_MAX_SPEED, &[v[0], v[1], f(limit)])?;
                     Ok(if limit == 0.0 {
-                        "top speed limit off".into()
+                        "已解除极速限制".into()
                     } else {
-                        format!("top speed limited to {limit:.0} m/s")
+                        format!("极速限制为 {limit:.0} 米/秒")
                     })
                 }
                 M::Dirt => {
                     let (_, v) = self.need_vehicle()?;
                     let dirt = num(M::Dirt).clamp(0.0, 15.0);
                     self.call(N::SET_VEHICLE_DIRT_LEVEL, &[v[0], v[1], f(dirt)])?;
-                    Ok(format!("dirt {dirt:.0}"))
+                    Ok(format!("污垢 {dirt:.0}"))
                 }
                 M::EnterNearest => {
                     let me = self.ped_h()?;
                     let at = self.coords_of(me)?;
                     let v = self
                         .closest_vehicle(at, 50.0)
-                        .ok_or("no vehicle within 50 m")?;
+                        .ok_or("50 m 内没有载具")?;
                     // Driver's seat -1 (ViceMenu menu.cpp:149).
                     self.call(
                         N::SET_PED_INTO_VEHICLE,
                         &[me[0], me[1], v[0], v[1], u64::from(-1i32 as u32)],
                     )?;
-                    Ok("put in the nearest vehicle".into())
+                    Ok("已进入最近的载具".into())
                 }
                 M::Explode => {
                     let (_, v) = self.need_vehicle()?;
                     // ViceMenu menu.cpp:508: (vehicle, true, false, no culprit).
                     self.call(N::EXPLODE_VEHICLE, &[v[0], v[1], 1, 0, 0, 0])?;
-                    Ok("vehicle exploded".into())
+                    Ok("载具已爆炸".into())
                 }
                 M::Nitrous if value == Value::Bool(true) => {
                     let (_, v) = self.need_vehicle()?;
@@ -1358,7 +1358,7 @@ impl Game {
                     )?;
                     self.call(N::NITRO_FILL, &[v[0], v[1], f(1.0)])?;
                     Ok(format!(
-                        "nitrous part {:#010x} asked for and filled (kept full while you drive it)",
+                        "氮气部件 {:#010x} 已请求并加满（驾驶期间保持满）",
                         nat::NITRO_PART
                     ))
                 }
@@ -1373,34 +1373,34 @@ impl Game {
                     let to = self.offset_of(e, by)?;
                     self.put(e, to)?;
                     Ok(format!(
-                        "moved to ({:.1}, {:.1}, {:.1})",
+                        "已移动到（{:.1}, {:.1}, {:.1}）",
                         to[0], to[1], to[2]
                     ))
                 }
                 M::GoOther => {
                     let r = self.call(N::VI_GET_SECONDARY_PLAYER_PED, &[])?;
-                    let o = nonzero([r[0], r[1]]).ok_or("the other character is not available")?;
+                    let o = nonzero([r[0], r[1]]).ok_or("另一名角色不可用")?;
                     let p = self.coords_of(o)?;
                     // ViceMenu menu.cpp:165: a parked character sits off the map.
                     if !(-100.0..=3000.0).contains(&p[2]) {
-                        return Err("the other character is parked off the map".into());
+                        return Err("另一名角色停在地图外".into());
                     }
                     let to = self.offset_of(o, [0.0, -2.5, 0.0])?;
                     self.put(self.mover_h()?, to)?;
-                    Ok("went to the other character".into())
+                    Ok("已切换到另一名角色".into())
                 }
                 M::BringOther => {
                     let r = self.call(N::VI_GET_SECONDARY_PLAYER_PED, &[])?;
-                    let o = nonzero([r[0], r[1]]).ok_or("the other character is not available")?;
+                    let o = nonzero([r[0], r[1]]).ok_or("另一名角色不可用")?;
                     let to = self.offset_of(self.ped_h()?, [0.0, 2.5, 0.0])?;
                     self.put(o, to)?;
-                    Ok("brought the other character".into())
+                    Ok("已把另一名角色带到身边".into())
                 }
                 M::Save(i) => {
                     let p = self.coords_of(self.mover_h()?)?;
                     SAVED.lock().unwrap_or_else(|e| e.into_inner())[i.min(1)] = Some(p);
                     Ok(format!(
-                        "position {} saved ({:.1}, {:.1}, {:.1})",
+                        "位置 {} 已保存（{:.1}, {:.1}, {:.1}）",
                         i + 2,
                         p[0],
                         p[1],
@@ -1409,18 +1409,18 @@ impl Game {
                 }
                 M::Load(i) => {
                     let p = SAVED.lock().unwrap_or_else(|e| e.into_inner())[i.min(1)]
-                        .ok_or("nothing saved in that slot yet")?;
+                        .ok_or("该槽位尚未保存内容")?;
                     self.put(self.mover_h()?, p)?;
-                    Ok(format!("back to position {}", i + 2))
+                    Ok(format!("已回到位置 {}", i + 2))
                 }
                 M::Sunrise => {
                     self.call(N::SET_CLOCK_TIME, &[6, 0, 0, 0])?;
-                    Ok("time 6:00".into())
+                    Ok("时间 6:00".into())
                 }
                 M::Gravity => {
                     let level = (num(M::Gravity) as usize).min(3);
                     self.call(N::SET_GRAVITY_LEVEL, &[level as u64])?;
-                    Ok(format!("gravity {}", GRAVITY_LABELS[level]))
+                    Ok(format!("重力 {}", GRAVITY_LABELS[level]))
                 }
                 // v0.5.6: the state is read back from the rows themselves; what holds it is in [Game::keep_more].
                 M::TrafficOn | M::PedsOn | M::Traffic | M::Peds => {
@@ -1437,21 +1437,21 @@ impl Game {
                 }
                 M::Rain => {
                     self.call(N::SET_RAIN, &[f(num(M::Rain).clamp(0.0, 1.0))])?;
-                    Ok(format!("rain {:.2}", num(M::Rain)))
+                    Ok(format!("雨量 {:.2}", num(M::Rain)))
                 }
                 M::Wind => {
                     self.call(N::SET_WIND_SPEED, &[f(num(M::Wind).clamp(0.0, 12.0))])?;
-                    Ok(format!("wind {:.0} m/s", num(M::Wind)))
+                    Ok(format!("风速 {:.0} 米/秒", num(M::Wind)))
                 }
                 M::ClearEffects => self
                     .call(N::CLEAR_TIMECYCLE_MODIFIER, &[])
-                    .map(|_| "screen effects cleared".into()),
+                    .map(|_| "画面特效已清除".into()),
                 M::StopShake => self
                     .call(N::STOP_GAMEPLAY_CAM_SHAKING, &[1])
-                    .map(|_| "camera shake stopped".into()),
+                    .map(|_| "镜头震动已停止".into()),
                 M::NextRadio => self
                     .call(N::SKIP_RADIO_FORWARD, &[])
-                    .map(|_| "next radio track".into()),
+                    .map(|_| "已切换下一首电台".into()),
                 M::Info(i) => {
                     let line = self.info_line(i)?;
                     knobs::notify(line.clone(), false);
@@ -1463,8 +1463,8 @@ impl Game {
                 }
                 M::SpawnClean => {
                     let line = format!(
-                        "spawnclean: {} (vehicles the trainer spawns are cleaned when they show up)",
-                        if spawn_clean() { "on" } else { "off" }
+                        "生成洁净：{}（修改器生成的载具在出现时已清洁）",
+                        if spawn_clean() { "开启" } else { "关闭" }
                     );
                     log(&line);
                     Ok(line)
@@ -1473,7 +1473,7 @@ impl Game {
                     let (_, v) = self.need_vehicle()?;
                     let line = self.clean_vehicle(v, "spawnclean", "remove tracker")?;
                     knobs::notify(
-                        "Tracker removal asked of the game (see ghst-trainer.log)",
+                        "已请求游戏移除追踪器（见 ghst-trainer.log）",
                         false,
                     );
                     Ok(line)
@@ -1483,9 +1483,9 @@ impl Game {
                     let (ok, line) = self.register_vehicle(v)?;
                     knobs::notify(
                         if ok {
-                            "Registered: not stolen, owned by you; garage record link in the register: lines of ghst-trainer.log"
+                            "已登记：非赃车、归你所有；车库记录关联见日志 register: 行"
                         } else {
-                            "Register did not take (see register: in ghst-trainer.log)"
+                            "登记未生效（见日志 register: 行）"
                         },
                         !ok,
                     );
@@ -1494,8 +1494,8 @@ impl Game {
                 // Toggles and per-frame numbers: switched on here, kept up in [`Game::keep_more`].
                 _ => {
                     let state = match value {
-                        Value::Bool(true) => "on",
-                        Value::Bool(false) => "off",
+                        Value::Bool(true) => "开启",
+                        Value::Bool(false) => "关闭",
                         _ => "set",
                     };
                     if matches!(value, Value::Bool(true)) || number_slot(m).is_some() {
@@ -1517,24 +1517,24 @@ impl Game {
             Ok(match i {
                 0 => {
                     let p = self.coords_of(self.mover_h()?)?;
-                    format!("Position {:.2} {:.2} {:.2}", p[0], p[1], p[2])
+                    format!("位置 {:.2} {:.2} {:.2}", p[0], p[1], p[2])
                 }
                 1 => {
                     let e = self.mover_h()?;
                     let s = out_f(&self.call(N::GET_ENTITY_SPEED, &[e[0], e[1]])?);
-                    format!("Speed {:.0} km/h ({s:.1} m/s)", s * 3.6)
+                    format!("速度 {:.0} 公里/时（{s:.1} 米/秒）", s * 3.6)
                 }
                 2 => {
                     let me = self.ped_h()?;
                     let hp = out_i(&self.call(N::GET_ENTITY_HEALTH, &[me[0], me[1]])?);
                     let max = out_i(&self.call(N::GET_ENTITY_MAX_HEALTH, &[me[0], me[1], 0])?);
-                    format!("Health {hp} / {max}")
+                    format!("生命 {hp} / {max}")
                 }
                 3 => {
                     let me = self.ped_h()?;
                     let w = out_i(&self.call(N::GET_PLAYER_WANTED_LEVEL, &[me[0], me[1]])?);
                     let max = out_i(&self.call(N::GET_MAX_WANTED_LEVEL, &[])?);
-                    format!("Wanted level {w} (most {max})")
+                    format!("通缉等级 {w}（最高 {max}）")
                 }
                 _ => format!(
                     "{:.0} game updates per second",
@@ -1590,7 +1590,7 @@ impl Game {
                     != 0;
                 if !ok {
                     return Err(format!(
-                        "the game refused the {} statistic",
+                        "游戏拒绝了该 {} 统计项",
                         ATTRIBUTE_LABELS[a]
                     ));
                 }
@@ -1656,7 +1656,7 @@ impl Game {
                     // SET_VEHICLE_FIXED on the car every half second, drifting or not).
                     if self.vehicle_damaged(v) && repair_due(Instant::now()) {
                         crate::log::breadcrumb(
-                            "auto repair: repairing the vehicle you're in (it was damaged)",
+                            "自动修复：正在修复你乘坐的载具（已受损）",
                         );
                         self.repair_natives(v)?;
                     }
@@ -2143,7 +2143,7 @@ mod tests {
     #[test]
     fn traffic_and_pedestrians_are_separate_and_start_on_at_the_games_own_density() {
         assert_eq!(LEVEL_DENSITY, [0.3, 1.0, 2.0]);
-        assert_eq!(LEVEL_LABELS, ["Low", "Medium", "High"]);
+        assert_eq!(LEVEL_LABELS, ["低", "中", "高"]);
         start_population();
         assert!(on(M::TrafficOn) && on(M::PedsOn), "both on at every start");
         assert_eq!(value(M::Traffic), Value::Index(1), "Medium");
@@ -2198,7 +2198,7 @@ mod tests {
         assert!(damaged(&[Some(f32::NAN), Some(1000.0), Some(1000.0)]));
         assert!(
             damaged(&[None, None, None]),
-            "no reader at all: repaired (rate limited)"
+            "无读取项：已修复（已限频）"
         );
         let t0 = Instant::now();
         assert!(repair_due(t0));
